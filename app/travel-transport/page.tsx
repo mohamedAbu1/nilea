@@ -7,6 +7,7 @@ import { getDestinationLabel, getMatchingVehicles, normalizeDestinationId } from
 import { getSubmissionErrorMessage, insertCarBooking } from "../lib/submissions";
 import { getAuthSession } from "../lib/auth-client";
 import { LocalizedPrice } from "../components/currency";
+import { WhatsAppContactChooser } from "../components/whatsapp-contact-chooser";
 
 type FleetCategory = "Executive" | "Family" | "Group" | "Desert" | "Accessible";
 type VehicleImage = { src: string; label: string };
@@ -178,6 +179,7 @@ export default function TravelTransportPage() {
   const [category, setCategory] = useState<FleetCategory | "All">("All");
   const [selectedId, setSelectedId] = useState("executive-sedan");
   const [bookingReceipt, setBookingReceipt] = useState<BookingReceipt | null>(null);
+  const [whatsappChooserMessage, setWhatsappChooserMessage] = useState("");
   const [bookingError, setBookingError] = useState("");
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -259,8 +261,9 @@ export default function TravelTransportPage() {
       // Ignore storage restrictions after a successful submission.
     }
     setSelectedId(vehicle.id);
+    const reference = `AN-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${Math.floor(1000 + Math.random() * 9000)}`;
     setBookingReceipt({
-      reference: `AN-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${Math.floor(1000 + Math.random() * 9000)}`,
+      reference,
       vehicle: vehicle.name,
       service: value("service") || "Private transfer",
       date,
@@ -268,6 +271,19 @@ export default function TravelTransportPage() {
       dropoff,
       contact: phone || email,
     });
+    setWhatsappChooserMessage([
+      "Hello AlpNile, I would like to follow up on my vehicle booking request.",
+      `Reference: ${reference}`,
+      `Vehicle: ${vehicle.name}`,
+      `Service: ${value("service") || "Private transfer"}`,
+      `Date: ${date}`,
+      `Pickup: ${pickup}`,
+      `Drop-off: ${dropoff}`,
+      `Passengers: ${passengers}`,
+      `Name: ${value("name")}`,
+      `WhatsApp: ${phone}`,
+      `Email: ${email}`,
+    ].join("\n"));
     setBookingSubmitting(false);
   };
 
@@ -300,6 +316,8 @@ export default function TravelTransportPage() {
         <fieldset className="fleet-form-section"><legend>Your contact</legend><div className="fleet-form-grid"><label className="fleet-form-field"><span>Full name</span><input name="name" type="text" autoComplete="name" required placeholder="Your name" /></label><label className="fleet-form-field"><span>WhatsApp / phone</span><input name="phone" type="tel" autoComplete="tel" required placeholder="+20 …" /></label><label className="fleet-form-field"><span>Email address</span><input name="email" type="email" autoComplete="email" required placeholder="you@example.com" /></label><label className="fleet-form-field"><span>Flight or train number <small>optional</small></span><input name="flight" type="text" placeholder="For airport or station pickup" /></label></div></fieldset>
   <label className="fleet-form-field fleet-form-field-full"><span>Route notes</span><textarea name="notes" rows={3} placeholder="Stops, hotel name, arrival details, preferred route or anything else we should know…" /></label><label className="fleet-booking-consent"><input name="consent" type="checkbox" required /><span>I agree that AlpNile may contact me about this vehicle request.</span></label>{bookingError && <p className="fleet-booking-error" role="alert">{bookingError}</p>}<div className="fleet-booking-submit-row"><p>We&apos;ll reply with availability, driver details and a transparent quote.</p><button className="fleet-submit" type="submit" disabled={bookingSubmitting}>{bookingSubmitting ? "Saving request…" : "Send booking request"} <span aria-hidden="true">↗</span></button></div>
       </form>}</div></section>
+      {bookingReceipt && <button type="button" className="fleet-whatsapp-inline" onClick={() => setWhatsappChooserMessage(whatsappChooserMessage)}>Choose a WhatsApp admin <span aria-hidden="true">↗</span></button>}
+      <WhatsAppContactChooser open={Boolean(whatsappChooserMessage)} message={whatsappChooserMessage} context={`vehicle booking for ${bookingReceipt?.vehicle ?? "your route"}`} onClose={() => setWhatsappChooserMessage("")} />
     </main>
   );
 }

@@ -6,6 +6,7 @@ import { cancelInquiry, getSubmissionErrorMessage, insertInquiry } from "../lib/
 import { getAuthSession } from "../lib/auth-client";
 import { getDestinationLabel, normalizeDestinationId } from "../lib/travel-availability";
 import { LocalizedPrice, useCurrency } from "../components/currency";
+import { WhatsAppContactChooser } from "../components/whatsapp-contact-chooser";
 import { catalogGalleryLabel, readCatalogGalleryState } from "../lib/catalog-gallery";
 import { getCatalogFavorites, toggleCatalogFavorite } from "../lib/intelligence-client";
 
@@ -476,6 +477,7 @@ function VillaDetailPage({ slug }: { slug: string }) {
   const [bookingMessage, setBookingMessage] = useState("");
   const [bookingSavedLocally, setBookingSavedLocally] = useState(false);
   const [bookingError, setBookingError] = useState("");
+  const [whatsappChooserMessage, setWhatsappChooserMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [accountRole, setAccountRole] = useState<string | null>(null);
   const [accountLoaded, setAccountLoaded] = useState(false);
@@ -660,6 +662,17 @@ function VillaDetailPage({ slug }: { slug: string }) {
     setBookingMessage(result.error
       ? getSubmissionErrorMessage(result.error, "We couldn’t send this request. It is saved on this device as a draft, not confirmed with the AlpNile stays team.")
       : "Your request has been sent to the AlpNile stays team. We will confirm availability shortly.");
+    setWhatsappChooserMessage([
+      "Hello AlpNile, I would like to follow up on my stay booking request.",
+      `Reference: ${reference}`,
+      `Stay: ${activeStay.title}`,
+      `Dates: ${formatDate(checkIn)} to ${formatDate(checkOut)}`,
+      `Guests: ${guests}`,
+      `Total estimate: ${format(total)}`,
+      `Name: ${name}`,
+      `Email: ${email}`,
+      `WhatsApp: ${phone}`,
+    ].join("\n"));
     setSubmitting(false);
   };
 
@@ -709,6 +722,8 @@ function VillaDetailPage({ slug }: { slug: string }) {
       </div>
       <div className="villa-mobile-cta"><div><strong><LocalizedPrice amount={nightlyRate} /></strong><span>per night</span></div><button type="button" onClick={scrollToBooking}>Check availability <Icon name="arrow" size={15} /></button></div>
       {galleryOpen && <div className="villa-lightbox" role="dialog" aria-modal="true" aria-label={`${activeStay.title} photo gallery`} onMouseDown={() => setGalleryOpen(false)}><div className="villa-lightbox-inner" onMouseDown={(event) => event.stopPropagation()}><div className="villa-lightbox-head"><div><span className="villa-eyebrow">{activeStay.title}</span><strong>{activeImage + 1} <em>/</em> {stayGallery.length}</strong></div><button type="button" onClick={() => setGalleryOpen(false)} aria-label="Close photo gallery"><Icon name="close" size={20} /></button></div><div className="villa-lightbox-stage"><button type="button" className="villa-lightbox-arrow previous" onClick={() => setActiveImage((current) => (current - 1 + stayGallery.length) % stayGallery.length)} aria-label="Previous photo">‹</button><ResponsiveImage image={activeGalleryImage} priority /><button type="button" className="villa-lightbox-arrow next" onClick={() => setActiveImage((current) => (current + 1) % stayGallery.length)} aria-label="Next photo">›</button></div><div className="villa-lightbox-caption"><span>{activeGalleryImage.label}</span><span>Use ← → to browse</span></div><div className="villa-lightbox-thumbs">{stayGallery.map((image, index) => <button type="button" key={image.index} className={index === activeImage ? "active" : ""} onClick={() => setActiveImage(index)} aria-label={`Show ${image.label}`}><ResponsiveImage image={image} /></button>)}</div></div></div>}
+      {bookingReference && !bookingCancelled && <button type="button" className="villa-whatsapp-inline" onClick={() => setWhatsappChooserMessage(whatsappChooserMessage)}>Choose a WhatsApp admin <span aria-hidden="true">↗</span></button>}
+      <WhatsAppContactChooser open={Boolean(whatsappChooserMessage)} message={whatsappChooserMessage} context={`stay booking for ${activeStay.title}`} onClose={() => setWhatsappChooserMessage("")} />
     </main>
   );
 }

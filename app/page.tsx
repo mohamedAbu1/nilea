@@ -10,6 +10,7 @@ import { getSubmissionErrorMessage, insertCarBooking, insertInquiry, insertRevie
 import { getAuthSession } from "./lib/auth-client";
 import type { AccountProfile } from "./lib/auth-client";
 import { AdminDashboardIcon } from "./components/admin-dashboard-icon";
+import { WhatsAppContactChooser } from "./components/whatsapp-contact-chooser";
 import { SITE_CONTACT } from "./lib/site-config";
 
 type Category = {
@@ -45,7 +46,6 @@ type Review = {
 
 type InquiryMode = "trip" | "stay" | "car" | "market" | "contact";
 
-const whatsAppNumber = SITE_CONTACT.whatsappNumber;
 const whatsAppDisplayNumber = SITE_CONTACT.phoneDisplay;
 const inquiryModes: { key: InquiryMode; label: string; eyebrow: string; title: string; button: string }[] = [
   { key: "trip", label: "Plan a trip", eyebrow: "TRIP CONCIERGE", title: "Shape the journey around you.", button: "Send trip brief" },
@@ -201,6 +201,8 @@ export default function Home() {
   const storyAudioFrameRef = useRef<HTMLIFrameElement>(null);
   const [authGateMessage, setAuthGateMessage] = useState("");
   const [reviewSlide, setReviewSlide] = useState(0);
+  const [whatsappChooserMessage, setWhatsappChooserMessage] = useState("");
+  const [whatsappChooserContext, setWhatsappChooserContext] = useState("your AlpNile request");
 
   useEffect(() => {
     let mounted = true;
@@ -337,10 +339,9 @@ export default function Home() {
     if (result.error) {
       setBookingError(getSubmissionErrorMessage(result.error, "We couldn’t save the request to the archive, but WhatsApp is ready with your details. Send the message to continue."));
     }
-    const whatsappUrl = `https://wa.me/${whatsAppNumber}?text=${encodeURIComponent(message)}`;
     setBookingSent(true);
-    const popup = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-    if (!popup) setBookingError(result.error ? "WhatsApp was blocked before you could send the unsaved request. Please allow pop-ups, then try again." : "The request was saved, but your browser blocked WhatsApp. Please allow pop-ups.");
+    setWhatsappChooserContext("your car booking");
+    setWhatsappChooserMessage(message);
     setBookingSubmitting(false);
   };
 
@@ -396,8 +397,8 @@ export default function Home() {
       `Sent from AlpNile · ${whatsAppDisplayNumber}`,
     ].join("\n");
     setInquirySent(true);
-    const popup = window.open(`https://wa.me/${whatsAppNumber}?text=${encodeURIComponent(whatsappMessage)}`, "_blank", "noopener,noreferrer");
-    if (!popup) setInquiryError("The request was saved, but your browser blocked WhatsApp. Please allow pop-ups.");
+    setWhatsappChooserContext("your concierge request");
+    setWhatsappChooserMessage(whatsappMessage);
     setInquirySubmitting(false);
   };
 
@@ -657,7 +658,7 @@ export default function Home() {
               <div className="home-car-booking-section"><span className="home-car-booking-section-title">Your details</span><div className="home-car-booking-row"><label>Full name<input name="name" type="text" placeholder="Your full name" required /></label><label>WhatsApp number<input name="phone" type="tel" placeholder="+20 100 000 0000" required /></label></div><label>Email address <span className="home-car-optional">optional</span><input name="email" type="email" placeholder="you@example.com" /></label></div>
               <div className="home-car-booking-section"><span className="home-car-booking-section-title">Route & timing</span><div className="home-car-booking-row"><label>Pick-up location<StyledSelect name="pickup" defaultValue="cairo" ariaLabel="Pick-up location" required>{bookingLocations.map(([value, label]) => <option key={value} value={label}>{label}</option>)}</StyledSelect></label><label>Drop-off location<StyledSelect name="dropoff" defaultValue="luxor" ariaLabel="Drop-off location" required>{bookingLocations.map(([value, label]) => <option key={value} value={label}>{label}</option>)}<option value="custom">Different location</option></StyledSelect></label></div><label>Drop-off details <span className="home-car-optional">hotel, airport or address</span><input name="dropoffDetails" type="text" placeholder="Hotel name or exact address" /></label><div className="home-car-booking-row home-car-booking-row-three"><label>Pick-up date<input name="pickupDate" type="date" required /></label><label>Pick-up time<input name="pickupTime" type="time" required /></label><label>Return date <span className="home-car-optional">optional</span><input name="returnDate" type="date" /></label></div><label>Return time <span className="home-car-optional">optional</span><input name="returnTime" type="time" /></label></div>
               <div className="home-car-booking-section"><span className="home-car-booking-section-title">Ride preferences</span><div className="home-car-booking-row"><label>Car type<StyledSelect name="carType" defaultValue="Comfort SUV" ariaLabel="Car type"><option>Comfort SUV</option><option>Family van</option><option>Premium sedan</option><option>Luxury minibus</option></StyledSelect></label><label>Passengers<StyledSelect name="passengers" defaultValue="2 passengers" ariaLabel="Passengers"><option>1 passenger</option><option>2 passengers</option><option>3–4 passengers</option><option>5–7 passengers</option><option>8+ passengers</option></StyledSelect></label></div><div className="home-car-booking-row"><label>Driver<StyledSelect name="driver" defaultValue="Private driver" ariaLabel="Driver"><option>Private driver</option><option>Airport meet &amp; greet</option><option>Self-drive request</option></StyledSelect></label><label>Luggage<StyledSelect name="luggage" defaultValue="1–2 bags" ariaLabel="Luggage"><option>No luggage</option><option>1–2 bags</option><option>3–5 bags</option><option>Large luggage</option></StyledSelect></label></div><fieldset className="home-car-extras"><legend>Helpful extras</legend><label><input type="checkbox" name="extras" value="Child seat" /> Child seat</label><label><input type="checkbox" name="extras" value="Wi-Fi" /> Wi-Fi</label><label><input type="checkbox" name="extras" value="Bilingual guide" /> Bilingual guide</label></fieldset><label>Notes <span className="home-car-optional">optional</span><textarea name="notes" rows={2} placeholder="Flight number, accessibility needs or anything else..." /></label></div>
-              <div className="home-car-booking-actions"><button type="submit" disabled={bookingSubmitting} className="home-redesign-primary-button home-whatsapp-button"><span className="home-whatsapp-mark">◌</span>{bookingSubmitting ? "Saving request…" : bookingSent ? "WhatsApp request opened" : "Continue in WhatsApp"} <Icon name="arrow" size={16} /></button><button type="button" className="home-form-reset" onClick={resetBookingForm}>Clear form &amp; close <span aria-hidden="true">↺</span></button></div>
+              <div className="home-car-booking-actions"><button type="submit" disabled={bookingSubmitting} className="home-redesign-primary-button home-whatsapp-button"><span className="home-whatsapp-mark">◌</span>{bookingSubmitting ? "Saving request…" : bookingSent ? "Choose a WhatsApp admin" : "Continue in WhatsApp"} <Icon name="arrow" size={16} /></button><button type="button" className="home-form-reset" onClick={resetBookingForm}>Clear form &amp; close <span aria-hidden="true">↺</span></button></div>
               {bookingSent && <p className="home-car-success" role="status">Your booking details are ready in WhatsApp. Send the message to complete the request.</p>}
               {bookingError && <p className="home-form-error" role="alert">{bookingError}</p>}
             </form> : <AuthGate title="Reserve your ride with a traveler account." description="Log in before booking so your route details and WhatsApp confirmation stay connected to you." onLogin={() => requestLogin("reserve a car")} />)}
@@ -666,6 +667,7 @@ export default function Home() {
         </section>}
 
       </div>
+      <WhatsAppContactChooser open={Boolean(whatsappChooserMessage)} message={whatsappChooserMessage} context={whatsappChooserContext} onClose={() => setWhatsappChooserMessage("")} />
     </main>
   );
 }

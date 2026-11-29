@@ -7,13 +7,11 @@ import { getAuthSession } from "../../lib/auth-client";
 import { getOptionalExcursions, getSimilarTours, getTourGallery, type TourDetail } from "../../lib/tour-details";
 import { catalogGalleryLabel, readCatalogGalleryState } from "../../lib/catalog-gallery";
 import { useCurrency, type CurrencyCode } from "../../components/currency";
+import { WhatsAppContactChooser } from "../../components/whatsapp-contact-chooser";
 import { trackCatalogEvent } from "../../lib/intelligence-client";
-import { SITE_CONTACT } from "../../lib/site-config";
 
 type BookingStep = "details" | "payment" | "success";
 type PaymentMethod = "visa" | "paypal" | "reservation" | "arrival";
-
-const whatsAppNumber = SITE_CONTACT.whatsappNumber;
 
 function addDays(date: string, days: number) {
   const result = new Date(`${date}T12:00:00`);
@@ -80,6 +78,7 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [whatsappChooserMessage, setWhatsappChooserMessage] = useState("");
 
   useEffect(() => {
     void getAuthSession().then((session) => setIsAdmin(session?.user.accessRole === "admin"));
@@ -194,7 +193,7 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
     setStep("success");
     trackCatalogEvent({ eventType: "booking", entityType: "trip", entityId: tour.id, entitySlug: tour.slug, metadata: { guests, startDate, endDate, paymentMethod } });
     const message = `Hello AlpNile, I would like to book ${tour.name}.\nName: ${form.name}\nDate: ${formatDate(startDate)}${endDate ? ` to ${formatDate(endDate)}` : ""}\nGuests: ${guests}\nPayment: ${paymentLabel}\nEstimated total: ${formatMoney(totalAmount, tour.currency)}\nPhone: ${form.phone}`;
-    window.open(`https://wa.me/${whatsAppNumber}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+    setWhatsappChooserMessage(message);
   };
 
   return (
@@ -261,13 +260,14 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
 
             {step === "payment" && <form className="tour-payment-form" onSubmit={submitBooking}><button type="button" className="tour-booking-edit" onClick={() => setStep("details")}>← Edit booking details</button><div className="tour-booking-summary"><div><span>{formatDate(startDate)}{endDate ? ` — ${formatDate(endDate)}` : ""}</span><small>{guests} guest{guests === 1 ? "" : "s"} · {tour.duration}</small></div><strong>{formatMoney(totalAmount, tour.currency)}</strong></div><p className="tour-payment-heading">Choose one payment or reservation button</p><div className="tour-payment-options" role="group" aria-label="Payment and reservation methods"><button type="button" className={`tour-payment-option ${paymentMethod === "visa" ? "selected" : ""}`} aria-pressed={paymentMethod === "visa"} onClick={() => setPaymentMethod("visa")}><span className="tour-payment-option-icon" aria-hidden="true">▣</span><span><strong>Pay with Visa / Mastercard</strong><small>Receive a protected card payment link after availability is confirmed.</small></span><b>{paymentMethod === "visa" ? "✓" : "→"}</b></button><button type="button" className={`tour-payment-option ${paymentMethod === "paypal" ? "selected" : ""}`} aria-pressed={paymentMethod === "paypal"} onClick={() => setPaymentMethod("paypal")}><span className="tour-payment-option-icon tour-payment-option-icon-paypal" aria-hidden="true">P</span><span><strong>Pay with PayPal</strong><small>Receive a secure PayPal payment link after the route is confirmed.</small></span><b>{paymentMethod === "paypal" ? "✓" : "→"}</b></button><button type="button" className={`tour-payment-option ${paymentMethod === "reservation" ? "selected" : ""}`} aria-pressed={paymentMethod === "reservation"} onClick={() => setPaymentMethod("reservation")}><span className="tour-payment-option-icon" aria-hidden="true">◇</span><span><strong>Reserve without online payment</strong><small>Send a reservation request and let AlpNile confirm the final details with you.</small></span><b>{paymentMethod === "reservation" ? "✓" : "→"}</b></button><button type="button" className={`tour-payment-option ${paymentMethod === "arrival" ? "selected" : ""}`} aria-pressed={paymentMethod === "arrival"} onClick={() => setPaymentMethod("arrival")}><span className="tour-payment-option-icon" aria-hidden="true">◷</span><span><strong>Pay on arrival</strong><small>Request to settle on arrival, subject to route and provider confirmation.</small></span><b>{paymentMethod === "arrival" ? "✓" : "→"}</b></button></div><div className="tour-payment-breakdown"><div><span>Experience · {guests} guests</span><strong>{formatMoney(baseAmount, tour.currency)}</strong></div><div><span>Service &amp; support</span><strong>{formatMoney(serviceFee, tour.currency)}</strong></div><div className="total"><span>Total estimate</span><strong>{formatMoney(totalAmount, tour.currency)}</strong></div></div><p className="tour-payment-note">No card number or security code is stored on AlpNile. Your selected option is saved with the request, then the team sends the correct confirmation or protected payment step.</p><button className="tour-detail-primary-button" type="submit" disabled={submitting}>{submitting ? "Saving your request…" : paymentMethod === "visa" ? "Request Visa payment" : paymentMethod === "paypal" ? "Request PayPal payment" : paymentMethod === "arrival" ? "Request pay on arrival" : "Send reservation request"} <span>→</span></button>{error && <p className="tour-detail-error" role="alert">{error}</p>}</form>}
 
-            {step === "success" && <div className="tour-booking-success"><div className="tour-booking-success-icon">✓</div><h3>Your journey is in motion.</h3><p>We saved your request for <strong>{formatDate(startDate)}</strong> and opened WhatsApp so the AlpNile team can confirm availability and the secure payment step.</p><div className="tour-booking-success-summary"><span>{tour.name}</span><span>{guests} guest{guests === 1 ? "" : "s"} · {formatMoney(totalAmount, tour.currency)} estimate</span></div><Link href="/tours-experiences" className="tour-detail-secondary-button">Explore more experiences</Link></div>}
+            {step === "success" && <div className="tour-booking-success"><div className="tour-booking-success-icon">✓</div><h3>Your journey is in motion.</h3><p>We saved your request. Choose the AlpNile team member you would like to contact so we can confirm availability and the secure payment step.</p><div className="tour-booking-success-summary"><span>{tour.name}</span><span>{guests} guest{guests === 1 ? "" : "s"} · {formatMoney(totalAmount, tour.currency)} estimate</span></div><Link href="/tours-experiences" className="tour-detail-secondary-button">Explore more experiences</Link></div>}
           </aside>}
         </div>
 
         {similarTours.length > 0 && <section className="tour-similar-section"><div className="tour-similar-heading"><div><p className="tour-detail-eyebrow">Same city &amp; category</p><h2>More routes that fit your journey</h2></div><span>{similarTours.length} related experiences</span></div><div className="tour-similar-grid">{similarTours.map((relatedTour) => <Link href={`/tours-experiences/${relatedTour.slug}`} className="tour-similar-card" key={relatedTour.slug}><div className="tour-similar-card-media"><img src={relatedTour.image} alt={relatedTour.name} /><span>{relatedTour.categories.find((category) => tour.categories.includes(category)) ?? relatedTour.category}</span></div><div className="tour-similar-card-copy"><strong>{relatedTour.name}</strong><span>{relatedTour.city}</span><div><small>★ {relatedTour.rating === "New" ? "New" : `${relatedTour.rating} (${relatedTour.reviews})`}</small><b>From {formatMoney(relatedTour.priceFrom, relatedTour.currency)}</b></div></div></Link>)}</div></section>}
         {optionalExcursions.length > 0 && <section className="tour-excursions-section"><div className="tour-similar-heading"><div><p className="tour-detail-eyebrow">Optional excursions · {tour.city.split(" · ")[0]}</p><h2>Build the days around your main route.</h2><p className="tour-excursions-intro">Short local experiences are grouped by the governorate or city in your main journey. Every option keeps the same six-photo gallery structure, so the detail page is ready for real images and real itinerary information.</p></div><span>{optionalExcursions.length} side trips</span></div><div className="tour-excursions-grid">{optionalExcursions.map((excursion) => { const excursionGallery = getTourGallery(excursion); return <Link href={`/tours-experiences/${excursion.slug}`} className="tour-excursion-card" key={excursion.slug}><div className="tour-excursion-media">{excursionGallery.slice(0, 3).map((image, index) => <img key={`${image.src}-${index}`} src={image.src} alt="" />)}<span>{excursionGallery.length} photos</span></div><div className="tour-excursion-copy"><span>{excursion.city} · {excursion.duration}</span><strong>{excursion.name}</strong><p>{excursion.description}</p><b>View excursion <span aria-hidden="true">↗</span></b></div></Link>; })}</div></section>}
       </div>
+      <WhatsAppContactChooser open={Boolean(whatsappChooserMessage)} message={whatsappChooserMessage} context={`trip booking for ${tour.name}`} onClose={() => setWhatsappChooserMessage("")} />
     </main>
   );
 }

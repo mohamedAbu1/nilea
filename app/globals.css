@@ -11247,6 +11247,38 @@ footer.site-market-chrome .site-footer-newsletter-success { color: #abd9b2; }
 .admin-public-booking-gate p:not(.tour-booking-card-kicker) { max-width: 330px; margin: 0; color: rgba(244, 238, 225, .58); font-size: 12px; line-height: 1.6; }
 .admin-public-booking-gate a { text-decoration: none; }
 
+.whatsapp-contact-overlay { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 20px; background: rgba(1, 7, 12, .78); backdrop-filter: blur(14px); }
+.whatsapp-contact-dialog { width: min(100%, 720px); max-height: min(760px, calc(100vh - 40px)); overflow: auto; border: 1px solid rgba(121, 217, 203, .32); border-radius: 26px; padding: 26px; color: #f4eee1; background: linear-gradient(145deg, #09242d 0%, #07151e 70%); box-shadow: 0 28px 90px rgba(0, 0, 0, .45), 0 0 0 1px rgba(244, 197, 119, .08); }
+.whatsapp-contact-head { display: flex; align-items: start; justify-content: space-between; gap: 20px; }
+.whatsapp-contact-kicker { margin: 0 0 8px; color: #7bd8ca; font-size: 9px; font-weight: 700; letter-spacing: .22em; }
+.whatsapp-contact-head h2 { margin: 0; color: #f5d394; font-family: Georgia, serif; font-size: clamp(27px, 4vw, 38px); font-weight: 400; line-height: 1.1; }
+.whatsapp-contact-head p:last-child { max-width: 500px; margin: 10px 0 0; color: rgba(244, 238, 225, .62); font-size: 12px; line-height: 1.6; }
+.whatsapp-contact-close { display: grid; place-items: center; flex: 0 0 auto; width: 38px; height: 38px; border: 1px solid rgba(244, 197, 119, .28); border-radius: 50%; color: #f5d394; background: rgba(244, 197, 119, .07); font-size: 25px; line-height: 1; cursor: pointer; }
+.whatsapp-contact-close:hover, .whatsapp-contact-close:focus-visible { border-color: #f4c577; background: rgba(244, 197, 119, .16); outline: none; }
+.whatsapp-contact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.whatsapp-contact-card { display: flex; align-items: center; min-width: 0; gap: 13px; padding: 13px; border: 1px solid rgba(121, 217, 203, .2); border-radius: 20px; color: inherit; text-decoration: none; background: rgba(121, 217, 203, .055); transition: transform .2s ease, border-color .2s ease, background .2s ease; }
+.whatsapp-contact-card:hover, .whatsapp-contact-card:focus-visible { border-color: rgba(121, 217, 203, .75); background: rgba(121, 217, 203, .13); outline: none; transform: translateY(-2px); }
+.whatsapp-contact-card img { width: 70px; height: 70px; flex: 0 0 auto; border: 2px solid rgba(244, 197, 119, .55); border-radius: 18px; object-fit: cover; }
+.whatsapp-contact-card-copy { display: grid; min-width: 0; gap: 4px; }
+.whatsapp-contact-card-copy strong { color: #f5d394; font-family: Georgia, serif; font-size: 18px; font-weight: 400; }
+.whatsapp-contact-card-copy small { overflow: hidden; color: rgba(244, 238, 225, .56); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.whatsapp-contact-number { color: #7bd8ca; font-size: 11px; letter-spacing: .02em; }
+.whatsapp-contact-arrow { margin-left: auto; color: #f4c577; font-size: 21px; }
+.whatsapp-contact-secondary { display: block; margin: 18px auto 0; border: 0; color: rgba(244, 238, 225, .55); background: transparent; font-size: 11px; cursor: pointer; }
+.whatsapp-contact-secondary:hover, .whatsapp-contact-secondary:focus-visible { color: #f4c577; outline: none; }
+.villa-whatsapp-inline, .fleet-whatsapp-inline { position: fixed; bottom: 24px; left: 50%; z-index: 45; display: inline-flex; align-items: center; gap: 10px; transform: translateX(-50%); border: 1px solid rgba(121, 217, 203, .62); border-radius: 999px; padding: 12px 18px; color: #062026; background: linear-gradient(135deg, #9ee8d5, #72d4c5); box-shadow: 0 14px 34px rgba(0, 0, 0, .28); font-size: 11px; font-weight: 700; cursor: pointer; }
+.villa-whatsapp-inline:hover, .villa-whatsapp-inline:focus-visible, .fleet-whatsapp-inline:hover, .fleet-whatsapp-inline:focus-visible { border-color: #f5d394; outline: none; transform: translateX(-50%) translateY(-2px); }
+.villa-whatsapp-inline span, .fleet-whatsapp-inline span { font-size: 16px; }
+
+@media (max-width: 640px) {
+  .whatsapp-contact-overlay { align-items: end; padding: 10px; }
+  .whatsapp-contact-dialog { max-height: calc(100vh - 20px); border-radius: 22px; padding: 20px; }
+  .whatsapp-contact-grid { grid-template-columns: 1fr; gap: 10px; margin-top: 18px; }
+  .whatsapp-contact-card img { width: 58px; height: 58px; border-radius: 15px; }
+  .whatsapp-contact-card-copy strong { font-size: 17px; }
+  .villa-whatsapp-inline, .fleet-whatsapp-inline { bottom: 82px; max-width: calc(100vw - 32px); white-space: nowrap; }
+}
+
 @media (max-width: 1060px) {
   .admin-shell { grid-template-columns: 205px minmax(0, 1fr); }
   .admin-content { padding: 24px; }
