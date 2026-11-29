@@ -13,6 +13,14 @@ const SESSION_DAYS = 30;
 export type AccessRole = "traveler" | "driver" | "property_owner" | "support" | "editor" | "admin";
 
 export const SUPER_ADMIN_EMAIL = "mohamedahmed33m11@gmail.com";
+export const SECONDARY_ADMIN_EMAIL = "mohamed.kamaly.alpnile@gmail.com";
+
+const ADMIN_EMAILS = new Set([SUPER_ADMIN_EMAIL, SECONDARY_ADMIN_EMAIL]);
+
+export function isAdministrator(user: { email?: string } | null | undefined) {
+  const email = user?.email?.trim().toLowerCase();
+  return Boolean(email && ADMIN_EMAILS.has(email));
+}
 
 export function isSuperAdmin(user: { email?: string } | null | undefined) {
   return user?.email?.trim().toLowerCase() === SUPER_ADMIN_EMAIL;
@@ -71,7 +79,7 @@ function profileFromRow(row: AuthRow): AuthProfile {
     phone: row.phone ?? "",
     avatar: row.avatar_url || "/alpnile-profile-avatar.webp",
     gender,
-    accessRole: row.access_role,
+    accessRole: isAdministrator(row) ? "admin" : row.access_role,
   };
 }
 
