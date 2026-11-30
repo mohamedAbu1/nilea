@@ -55,13 +55,10 @@ export default function ContactPage() {
           <h2>Choose the<br /><em>easy door.</em></h2>
           <p className="contact-side-copy">No hard sell, no scripted itinerary. Just a good first conversation about where you want the river to take you.</p>
           <div className="contact-channel-list">
-            {contactChannels.map((channel) => (
-              <a key={channel.kicker} className="contact-channel-card" href={channel.href} target={channel.href.startsWith("http") ? "_blank" : undefined} rel={channel.href.startsWith("http") ? "noreferrer" : undefined}>
-                <span className="contact-channel-icon" aria-hidden="true">{channel.icon}</span>
-                <span className="contact-channel-copy"><small>{channel.kicker}</small><strong>{channel.value}</strong><span>{channel.detail}</span></span>
-                <span className="contact-channel-arrow" aria-hidden="true">↗</span>
-              </a>
-            ))}
+            {contactChannels.map((channel) => {
+              const content = <><span className="contact-channel-icon" aria-hidden="true">{channel.icon}</span><span className="contact-channel-copy"><small>{channel.kicker}</small>{channel.kicker === "Call" ? <span className="contact-channel-phone-list">{SITE_CONTACT.phoneNumbers.map((phone) => <a key={phone.tel} href={`tel:${phone.tel}`}>{phone.display}</a>)}</span> : <strong>{channel.value}</strong>}<span>{channel.detail}</span></span><span className="contact-channel-arrow" aria-hidden="true">↗</span></>;
+              return channel.kicker === "Call" ? <div key={channel.kicker} className="contact-channel-card">{content}</div> : <a key={channel.kicker} className="contact-channel-card" href={channel.href} target={channel.href.startsWith("http") ? "_blank" : undefined} rel={channel.href.startsWith("http") ? "noreferrer" : undefined}>{content}</a>;
+            })}
           </div>
         </div>
 

@@ -4665,6 +4665,7 @@ body::-webkit-scrollbar-thumb:hover {
 .site-footer-bottom .site-footer-meta { color: rgba(199,145,77,.76); }
 
 .site-footer-contact { align-self: start; display: grid; gap: 7px; padding-top: 8px; }
+.site-footer-contact-phones { display: grid; gap: 3px; }
 .site-footer-contact-phone { color: #f4cf8d; font-family: Georgia, "Times New Roman", serif; font-size: 19px; letter-spacing: .02em; }
 .site-footer-contact-secondary { color: rgba(244,238,225,.68); font-size: 11px; }
 .site-footer-contact-email,
@@ -5891,6 +5892,8 @@ h4,
 .contact-channel-copy { display: grid; gap: 3px; min-width: 0; }
 .contact-channel-copy small { color: #d7a95e; font-size: 8px; letter-spacing: .18em; text-transform: uppercase; }
 .contact-channel-copy strong { overflow: hidden; color: #f4cf8d; font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.contact-channel-phone-list { display: grid; gap: 2px; }
+.contact-channel-phone-list a { overflow: hidden; color: #f4cf8d; font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .contact-channel-copy > span { overflow: hidden; color: rgba(244,238,225,.42); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .contact-channel-arrow { display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid rgba(244,197,119,.28); border-radius: 50%; color: #f4c77e; font-size: 12px; }
 

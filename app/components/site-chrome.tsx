@@ -46,8 +46,7 @@ const searchItems = [
 ];
 
 const footerContact = {
-  phone: SITE_CONTACT.phoneDisplay,
-  phoneTel: SITE_CONTACT.phoneTel,
+  phoneNumbers: SITE_CONTACT.phoneNumbers,
   email: SITE_CONTACT.email,
   address: "Luxor, Egypt",
   hours: "Open 24 hours",
@@ -356,7 +355,9 @@ export function SiteFooter() {
         </div>
         <div className="site-footer-contact">
           <p className="site-footer-label">Talk to us</p>
-          <a href={`tel:${footerContact.phoneTel}`} className="site-footer-contact-phone">{footerContact.phone}</a>
+          <div className="site-footer-contact-phones" aria-label="Phone numbers">
+            {footerContact.phoneNumbers.map((phone) => <a key={phone.tel} href={`tel:${phone.tel}`} className="site-footer-contact-phone">{phone.display}</a>)}
+          </div>
           <a href={`mailto:${footerContact.email}`} className="site-footer-contact-email">{footerContact.email}</a>
           <span>{footerContact.address} · {footerContact.hours}</span>
           <Link href="/trip-planner" className="site-footer-plan">Plan a journey <span aria-hidden="true">↗</span></Link>
