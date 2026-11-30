@@ -15,14 +15,14 @@ const contacts: WhatsAppContact[] = [
     name: "Mohamed Ahmed",
     phone: "+201018539889",
     hrefPhone: "201018539889",
-    image: "/images/whatsapp/mohamed-ahmed.jpeg",
+    image: "/images/whatsapp/mahmoud-shehata.png",
     role: "AlpNile travel support",
   },
   {
     name: "Mahmoud Shehata",
     phone: "+41 76 508 28 85",
     hrefPhone: "41765082885",
-    image: "/images/whatsapp/mahmoud-shehata.png",
+    image: "/images/whatsapp/mohamed-ahmed.jpeg",
     role: "AlpNile operations support",
   },
 ];
