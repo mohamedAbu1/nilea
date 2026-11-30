@@ -25,6 +25,13 @@ const contacts: WhatsAppContact[] = [
     image: "/images/whatsapp/mohamed-ahmed.jpeg",
     role: "AlpNile operations support",
   },
+  {
+    name: "Mohamed Kamaly",
+    phone: "+201064026826",
+    hrefPhone: "201064026826",
+    image: "/alpnile-profile-avatar.webp",
+    role: "AlpNile admin support",
+  },
 ];
 
 type WhatsAppContactChooserProps = {
