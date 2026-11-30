@@ -12,6 +12,7 @@ import { trackCatalogEvent } from "../../lib/intelligence-client";
 
 type BookingStep = "details" | "payment" | "success";
 type PaymentMethod = "visa" | "paypal" | "reservation" | "arrival";
+type KashierSession = { sessionId: string; sessionUrl: string; order: string };
 
 function addDays(date: string, days: number) {
   const result = new Date(`${date}T12:00:00`);
@@ -52,7 +53,7 @@ function DetailIcon({ children }: { children: React.ReactNode }) {
 }
 
 export default function TourDetailClient({ tour }: { tour: TourDetail }) {
-  const { format } = useCurrency();
+  const { format, rates } = useCurrency();
   const formatMoney = (amount: number, currency: string) => format(amount, (currency || "USD") as CurrencyCode);
   const today = useMemo(() => dateKeyForDate(new Date()), []);
   const [databaseGallery, setDatabaseGallery] = useState<{ configured: boolean; images: string[] } | null>(null);
@@ -79,10 +80,42 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
   const [error, setError] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [whatsappChooserMessage, setWhatsappChooserMessage] = useState("");
+  const [kashierSession, setKashierSession] = useState<KashierSession | null>(null);
+  const [kashierStatus, setKashierStatus] = useState("idle");
+  const [kashierError, setKashierError] = useState("");
 
   useEffect(() => {
     void getAuthSession().then((session) => setIsAdmin(session?.user.accessRole === "admin"));
   }, []);
+
+  useEffect(() => {
+    if (!kashierSession) return;
+    let active = true;
+    const handleMessage = async (event: MessageEvent) => {
+      if (event.origin !== "https://payments.kashier.io" || !event.data || typeof event.data !== "object") return;
+      const message = event.data as { message?: unknown };
+      if (message.message === "contentLoaded") {
+        setKashierStatus("checkout-ready");
+      } else if (message.message === "closeIframe") {
+        setKashierStatus("checkout-closed");
+      } else if (message.message === "paymentSuccess") {
+        setKashierStatus("verifying");
+        const response = await fetch(`/api/payments/kashier/verify?sessionId=${encodeURIComponent(kashierSession.sessionId)}`, { cache: "no-store" });
+        const result = await response.json().catch(() => null) as { error?: string } | null;
+        if (!active) return;
+        if (!response.ok || result?.error) {
+          setKashierError(result?.error || "The payment was not verified yet.");
+          setKashierStatus("error");
+          return;
+        }
+        setKashierStatus("verified");
+        setKashierSession(null);
+        setStep("success");
+      }
+    };
+    window.addEventListener("message", handleMessage);
+    return () => { active = false; window.removeEventListener("message", handleMessage); };
+  }, [kashierSession]);
 
   useEffect(() => {
     setActiveImage(0);
@@ -160,6 +193,7 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
   const selectPaymentMethod = (method: PaymentMethod) => {
     setPaymentMethod(method);
     if (method === "reservation" || method === "arrival") setWhatsappChooserMessage(buildWhatsAppMessage(paymentLabelFor(method)));
+    else setWhatsappChooserMessage("");
   };
 
   const submitBooking = async (event: FormEvent<HTMLFormElement>) => {
@@ -198,9 +232,39 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
     } catch {
       // Ignore storage restrictions after a successful submission.
     }
+    trackCatalogEvent({ eventType: "booking", entityType: "trip", entityId: tour.id, entitySlug: tour.slug, metadata: { guests, startDate, endDate, paymentMethod } });
+    if (paymentMethod === "visa") {
+      setKashierError("");
+      setKashierStatus("creating");
+      try {
+        const sourceRate = rates[(tour.currency || "USD") as CurrencyCode] || 1;
+        const egpAmount = Number((totalAmount / sourceRate * (rates.EGP || 49)).toFixed(2));
+        const response = await fetch("/api/payments/kashier/create-session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount: egpAmount,
+            email: form.email.trim(),
+            description: `${tour.name} · ${guests} guest${guests === 1 ? "" : "s"}`,
+            returnPath: `/tours-experiences/${tour.slug}?payment=returned`,
+          }),
+        });
+        const session = await response.json().catch(() => null) as KashierSession & { error?: string } | null;
+        if (!response.ok || !session?.sessionUrl || !session.sessionId) throw new Error(session?.error || "Could not open the Kashier payment page.");
+        setKashierSession({ sessionId: session.sessionId, sessionUrl: session.sessionUrl, order: session.order });
+        setKashierStatus("loading-checkout");
+        setSubmitting(false);
+        return;
+      } catch (value) {
+        setKashierError(value instanceof Error ? value.message : "Could not open the Kashier payment page.");
+        setKashierStatus("error");
+        setError("The booking request was saved, but the Kashier payment page could not be opened. Please try again.");
+        setSubmitting(false);
+        return;
+      }
+    }
     setSubmitting(false);
     setStep("success");
-    trackCatalogEvent({ eventType: "booking", entityType: "trip", entityId: tour.id, entitySlug: tour.slug, metadata: { guests, startDate, endDate, paymentMethod } });
     setWhatsappChooserMessage(buildWhatsAppMessage(paymentLabel));
   };
 
@@ -275,6 +339,7 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
         {similarTours.length > 0 && <section className="tour-similar-section"><div className="tour-similar-heading"><div><p className="tour-detail-eyebrow">Same city &amp; category</p><h2>More routes that fit your journey</h2></div><span>{similarTours.length} related experiences</span></div><div className="tour-similar-grid">{similarTours.map((relatedTour) => <Link href={`/tours-experiences/${relatedTour.slug}`} className="tour-similar-card" key={relatedTour.slug}><div className="tour-similar-card-media"><img src={relatedTour.image} alt={relatedTour.name} /><span>{relatedTour.categories.find((category) => tour.categories.includes(category)) ?? relatedTour.category}</span></div><div className="tour-similar-card-copy"><strong>{relatedTour.name}</strong><span>{relatedTour.city}</span><div><small>★ {relatedTour.rating === "New" ? "New" : `${relatedTour.rating} (${relatedTour.reviews})`}</small><b>From {formatMoney(relatedTour.priceFrom, relatedTour.currency)}</b></div></div></Link>)}</div></section>}
         {optionalExcursions.length > 0 && <section className="tour-excursions-section"><div className="tour-similar-heading"><div><p className="tour-detail-eyebrow">Optional excursions · {tour.city.split(" · ")[0]}</p><h2>Build the days around your main route.</h2><p className="tour-excursions-intro">Short local experiences are grouped by the governorate or city in your main journey. Every option keeps the same six-photo gallery structure, so the detail page is ready for real images and real itinerary information.</p></div><span>{optionalExcursions.length} side trips</span></div><div className="tour-excursions-grid">{optionalExcursions.map((excursion) => { const excursionGallery = getTourGallery(excursion); return <Link href={`/tours-experiences/${excursion.slug}`} className="tour-excursion-card" key={excursion.slug}><div className="tour-excursion-media">{excursionGallery.slice(0, 3).map((image, index) => <img key={`${image.src}-${index}`} src={image.src} alt="" />)}<span>{excursionGallery.length} photos</span></div><div className="tour-excursion-copy"><span>{excursion.city} · {excursion.duration}</span><strong>{excursion.name}</strong><p>{excursion.description}</p><b>View excursion <span aria-hidden="true">↗</span></b></div></Link>; })}</div></section>}
       </div>
+      {kashierSession && <div className="whatsapp-contact-overlay" role="presentation" onMouseDown={() => { setKashierSession(null); setKashierStatus("idle"); }}><section className="whatsapp-contact-dialog" role="dialog" aria-modal="true" aria-labelledby="kashier-checkout-title" onMouseDown={(event) => event.stopPropagation()}><div className="whatsapp-contact-head"><div><p className="whatsapp-contact-kicker">ALPNILE / KASHIER TEST MODE</p><h2 id="kashier-checkout-title">Complete your payment</h2><p>Your booking request is saved. Finish securely with Visa or Mastercard through Kashier.</p></div><button type="button" className="whatsapp-contact-close" onClick={() => { setKashierSession(null); setKashierStatus("idle"); }} aria-label="Close Kashier checkout">×</button></div><div className="kashier-test-checkout-wrap"><div className="kashier-test-status" role="status"><span>{kashierStatus.replaceAll("-", " ")}</span><small>Order: {kashierSession.order}</small></div><iframe className="kashier-test-frame" title="Kashier test checkout" src={kashierSession.sessionUrl} allow="payment *" />{kashierStatus === "verifying" && <p className="kashier-test-note">Payment response received. Confirming it with Kashier…</p>}{kashierError && <p className="kashier-test-error" role="alert">{kashierError}</p>}<button className="kashier-test-secondary" type="button" onClick={() => { setKashierSession(null); setKashierStatus("idle"); }}>Continue later</button></div></section></div>}
       <WhatsAppContactChooser open={Boolean(whatsappChooserMessage)} message={whatsappChooserMessage} context={`trip booking for ${tour.name}`} onClose={() => setWhatsappChooserMessage("")} />
     </main>
   );

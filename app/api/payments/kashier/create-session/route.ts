@@ -4,6 +4,8 @@ import { getKashierTestConfig, resolveTestSiteUrl } from "../../../../lib/kashie
 type CreateSessionBody = {
   amount?: unknown;
   email?: unknown;
+  description?: unknown;
+  returnPath?: unknown;
 };
 
 function jsonError(message: string, status: number) {
@@ -19,6 +21,9 @@ export async function POST(request: Request) {
 
   const amount = typeof body.amount === "number" ? body.amount : Number(body.amount);
   const email = typeof body.email === "string" ? body.email.trim() : "";
+  const requestedDescription = typeof body.description === "string" ? body.description.trim().replace(/[\r\n]+/g, " ").slice(0, 120) : "";
+  const requestedReturnPath = typeof body.returnPath === "string" ? body.returnPath.trim() : "";
+  const returnPath = requestedReturnPath.startsWith("/") && !requestedReturnPath.startsWith("//") ? requestedReturnPath : "/test-payment";
 
   if (!Number.isFinite(amount) || amount < 0.01 || amount > 1000000) {
     return jsonError("Enter a test amount between 0.01 and 1,000,000 EGP.", 400);
@@ -36,12 +41,12 @@ export async function POST(request: Request) {
       amount: amount.toFixed(2),
       currency: "EGP",
       order,
-      merchantRedirect: `${resolveTestSiteUrl(request)}/test-payment`,
+      merchantRedirect: `${resolveTestSiteUrl(request)}${returnPath}`,
       display: "en",
       type: "one-time",
       allowedMethods: "card,wallet",
       merchantId: config.merchantId,
-      description: `AlpNile test payment ${order}`,
+      description: requestedDescription || `AlpNile test payment ${order}`,
       customer: { email, reference: order },
       enable3DS: true,
       ...(webhookUrl?.startsWith("https://") ? { serverWebhook: webhookUrl } : {}),
