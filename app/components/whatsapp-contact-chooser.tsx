@@ -29,7 +29,7 @@ const contacts: WhatsAppContact[] = [
     name: "Mohamed Kamaly",
     phone: "+201064026826",
     hrefPhone: "201064026826",
-    image: "/alpnile-profile-avatar.webp",
+    image: "/images/whatsapp/mohamed-kamaly.jpeg",
     role: "AlpNile admin support",
   },
 ];
