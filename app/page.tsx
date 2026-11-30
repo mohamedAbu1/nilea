@@ -321,6 +321,9 @@ export default function Home() {
       `Extras: ${extras}`,
       `Notes: ${value("notes") || "None"}`,
     ].join("\n");
+    setBookingSent(true);
+    setWhatsappChooserContext("your car booking");
+    setWhatsappChooserMessage(message);
     const result = await insertCarBooking({
       full_name: value("name"),
       phone: value("phone"),
@@ -341,9 +344,6 @@ export default function Home() {
     if (result.error) {
       setBookingError(getSubmissionErrorMessage(result.error, "We couldn’t save the request to the archive, but WhatsApp is ready with your details. Send the message to continue."));
     }
-    setBookingSent(true);
-    setWhatsappChooserContext("your car booking");
-    setWhatsappChooserMessage(message);
     setBookingSubmitting(false);
   };
 
