@@ -4569,6 +4569,25 @@ body::-webkit-scrollbar-thumb:hover {
   width: auto;
 }
 
+/* Keep mobile preference menus inside the scrollable menu instead of letting
+   absolute popovers get clipped below the phone viewport. */
+.site-mobile-menu-preference-controls .site-language-picker,
+.site-mobile-menu-preference-controls .site-currency-picker {
+  height: auto;
+  align-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.site-mobile-menu-preference-controls .site-language-menu,
+.site-mobile-menu-preference-controls .site-currency-menu {
+  position: static;
+  flex: 1 0 100%;
+  width: 100%;
+  max-height: min(42dvh, 310px);
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
 .site-search-panel {
   position: absolute;
   top: calc(100% + 10px);
