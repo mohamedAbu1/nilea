@@ -1,7 +1,7 @@
 import { getCurrentUser } from "../../../../lib/auth-server";
 import { query } from "../../../../lib/mysql";
 import { createPayPalOrder } from "../../../../lib/paypal";
-import { getPayPalBookingSummary } from "../../../../lib/paypal-booking";
+import { getPayPalBookingSummary, normalizeBookingDate } from "../../../../lib/paypal-booking";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
 
     const storedSlug = booking.notes?.match(/Experience slug:\s*([a-z0-9-]+)\./i)?.[1] ?? "";
     if (storedSlug && storedSlug !== tourSlug) return jsonError("The selected experience does not match the booking.", 400);
-    const startDate = String(booking.start_date ?? "").slice(0, 10);
+    const startDate = normalizeBookingDate(booking.start_date);
     const summary = getPayPalBookingSummary(storedSlug || tourSlug, startDate, Number(booking.guests));
     if (booking.trip_id && summary.tour.id && booking.trip_id !== summary.tour.id) return jsonError("The booking details do not match the selected experience.", 400);
 

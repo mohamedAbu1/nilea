@@ -1,7 +1,7 @@
 import { getCurrentUser } from "../../../../lib/auth-server";
 import { query } from "../../../../lib/mysql";
 import { capturePayPalOrder, getPayPalCapture, getPayPalOrder } from "../../../../lib/paypal";
-import { amountsMatch, getPayPalBookingSummary } from "../../../../lib/paypal-booking";
+import { amountsMatch, getPayPalBookingSummary, normalizeBookingDate } from "../../../../lib/paypal-booking";
 import { notifyAdmins } from "../../../../lib/notifications";
 
 export const runtime = "nodejs";
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     const tourSlug = tripRows[0]?.slug ?? booking.notes?.match(/Experience slug:\s*([a-z0-9-]+)\./i)?.[1];
     if (!tourSlug) return jsonError("The selected experience could not be found.", 404);
 
-    const startDate = String(booking.start_date ?? "").slice(0, 10);
+    const startDate = normalizeBookingDate(booking.start_date);
     const summary = getPayPalBookingSummary(tourSlug, startDate, Number(booking.guests));
     const existingOrder = await getPayPalOrder(orderId);
     const purchaseUnit = existingOrder.purchase_units?.[0];
