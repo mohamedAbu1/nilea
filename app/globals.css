@@ -9372,6 +9372,10 @@ form .site-select:focus,
 .tour-payment-breakdown .total { margin-top: 2px; padding-top: 10px; border-top: 1px solid rgba(244, 197, 119, .2); color: #f4cf8d; }
 .tour-payment-breakdown .total strong { color: #f5cf87; font-family: Georgia, serif; font-size: 17px; font-weight: 400; }
 .tour-payment-note { margin: 0; padding: 11px; border-radius: 10px; color: rgba(246, 239, 223, .48); background: rgba(117, 212, 201, .06); font-size: 9px; line-height: 1.55; }
+.paypal-payment-step { gap: 16px; }
+.paypal-checkout-box { display: grid; gap: 10px; padding: 14px; border: 1px solid rgba(121, 217, 203, .24); border-radius: 14px; background: rgba(4, 18, 27, .62); }
+.paypal-button-container { min-height: 44px; }
+.paypal-checkout-status { margin: 0; color: rgba(246, 239, 223, .58); font-size: 10px; text-align: center; }
 .tour-detail-error { margin: 0; color: #ffb2a3; font-size: 10px; line-height: 1.45; }
 .tour-booking-success { display: grid; justify-items: center; gap: 13px; padding: 35px 10px 12px; text-align: center; }
 .tour-booking-success-icon { display: grid; width: 54px; height: 54px; place-items: center; border: 1px solid rgba(117, 212, 201, .72); border-radius: 50%; color: #79d9cb; background: rgba(117, 212, 201, .1); font-size: 24px; }

@@ -45,6 +45,7 @@ export async function cancelInquiry(id: string) {
 
 export type TripBookingPayload = {
   trip_id?: string;
+  trip_slug?: string;
   full_name: string;
   email?: string;
   phone?: string;
@@ -55,8 +56,8 @@ export type TripBookingPayload = {
 };
 
 export async function insertTripBooking(payload: TripBookingPayload) {
-  try { await request("trip-booking", payload as unknown as Record<string, unknown>); return { error: null }; }
-  catch (error) { return { error: error instanceof Error ? error : new Error("The booking could not be saved.") }; }
+  try { return { data: await request<{ id: string; saved: boolean }>("trip-booking", payload as unknown as Record<string, unknown>), error: null }; }
+  catch (error) { return { data: null, error: error instanceof Error ? error : new Error("The booking could not be saved.") }; }
 }
 
 export type CarBookingPayload = {

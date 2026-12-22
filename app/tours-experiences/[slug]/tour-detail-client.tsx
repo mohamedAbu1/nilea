@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { getSubmissionErrorMessage, insertTripBooking } from "../../lib/submissions";
 import { getAuthSession } from "../../lib/auth-client";
 import { getOptionalExcursions, getSimilarTours, getTourGallery, type TourDetail } from "../../lib/tour-details";
 import { catalogGalleryLabel, readCatalogGalleryState } from "../../lib/catalog-gallery";
 import { useCurrency, type CurrencyCode } from "../../components/currency";
 import { WhatsAppContactChooser } from "../../components/whatsapp-contact-chooser";
+import { PayPalCheckout } from "../../components/paypal-checkout";
 import { trackCatalogEvent } from "../../lib/intelligence-client";
 
-type BookingStep = "details" | "payment" | "success";
+type BookingStep = "details" | "payment" | "paypal" | "success";
 type PaymentMethod = "visa" | "paypal" | "reservation" | "arrival";
 type KashierSession = { sessionId: string; sessionUrl: string; order: string };
 
@@ -83,6 +84,8 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
   const [kashierSession, setKashierSession] = useState<KashierSession | null>(null);
   const [kashierStatus, setKashierStatus] = useState("idle");
   const [kashierError, setKashierError] = useState("");
+  const [paypalCheckout, setPaypalCheckout] = useState<{ bookingId: string } | null>(null);
+  const [paypalPaymentCompleted, setPaypalPaymentCompleted] = useState(false);
 
   useEffect(() => {
     void getAuthSession().then((session) => setIsAdmin(session?.user.accessRole === "admin"));
@@ -183,7 +186,7 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
   const paymentLabelFor = (method: PaymentMethod) => method === "visa"
     ? "Visa / Mastercard payment link requested"
     : method === "paypal"
-      ? "PayPal payment link requested"
+      ? "PayPal checkout"
       : method === "arrival"
         ? "Pay on arrival requested"
         : "Reservation request without online payment";
@@ -202,6 +205,7 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
     setSubmitting(true);
     const paymentLabel = paymentLabelFor(paymentMethod);
     const notes = [
+      `Experience slug: ${tour.slug}.`,
       `Payment preference: ${paymentLabel}.`,
       `Daily rate: ${formatMoney(selectedDailyPrice, tour.currency)} per guest.`,
       `Estimated total: ${formatMoney(totalAmount, tour.currency)} for ${guests} guest${guests === 1 ? "" : "s"}.`,
@@ -209,6 +213,7 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
     ].filter(Boolean).join(" ");
     const result = await insertTripBooking({
       trip_id: tour.id,
+      trip_slug: tour.slug,
       full_name: form.name.trim(),
       email: form.email.trim(),
       phone: form.phone.trim(),
@@ -233,6 +238,19 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
       // Ignore storage restrictions after a successful submission.
     }
     trackCatalogEvent({ eventType: "booking", entityType: "trip", entityId: tour.id, entitySlug: tour.slug, metadata: { guests, startDate, endDate, paymentMethod } });
+    if (paymentMethod === "paypal") {
+      const bookingId = result.data?.id;
+      if (!bookingId) {
+        setError("The booking was saved, but PayPal could not be linked to it. Please contact AlpNile.");
+        setSubmitting(false);
+        return;
+      }
+      setPaypalCheckout({ bookingId });
+      setPaypalPaymentCompleted(false);
+      setSubmitting(false);
+      setStep("paypal");
+      return;
+    }
     if (paymentMethod === "visa") {
       setKashierError("");
       setKashierStatus("creating");
@@ -267,6 +285,13 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
     setStep("success");
     setWhatsappChooserMessage(buildWhatsAppMessage(paymentLabel));
   };
+
+  const handlePayPalSuccess = useCallback(() => {
+    setPaypalPaymentCompleted(true);
+    setPaypalCheckout(null);
+    setStep("success");
+    setError("");
+  }, []);
 
   return (
     <main className="tour-detail-page">
@@ -326,13 +351,14 @@ export default function TourDetailClient({ tour }: { tour: TourDetail }) {
             <span className="tour-booking-card-lock" aria-hidden="true">𓂀</span>
             <p className="tour-booking-card-kicker">AlpNile / secure route</p>
             <div className="tour-booking-card-top"><div><p className="tour-detail-eyebrow">Reserve your place</p><h2>{step === "success" ? "Request received" : "Build your booking"}</h2></div><span className="tour-booking-price"><small>from</small><strong>{formatMoney(tour.priceFrom, tour.currency)}</strong><small>per guest</small></span></div>
-            {step !== "success" && <div className="tour-booking-steps" aria-label="Booking progress"><span className={step === "details" ? "active" : "done"}><b>01</b>Details</span><i /><span className={step === "payment" ? "active" : ""}><b>02</b>Payment</span></div>}
+             {step !== "success" && <div className="tour-booking-steps" aria-label="Booking progress"><span className={step === "details" ? "active" : "done"}><b>01</b>Details</span><i /><span className={step === "payment" || step === "paypal" ? "active" : ""}><b>02</b>Payment</span></div>}
 
             {step === "details" && <form className="tour-booking-form" onSubmit={continueToPayment}><div className="tour-booking-label tour-booking-calendar-field"><div className="tour-booking-calendar-title"><span>Choose your date</span><strong>{startDate ? formatDate(startDate) : "Select an available day"}</strong></div><div className="tour-booking-calendar" role="group" aria-label="Choose an available booking date"><div className="tour-booking-calendar-header"><button type="button" onClick={() => changeCalendarMonth(-1)} aria-label="Previous month">‹</button><strong>{formatMonthLabel(calendarMonth)}</strong><button type="button" onClick={() => changeCalendarMonth(1)} aria-label="Next month">›</button></div><div className="tour-booking-calendar-weekdays" aria-hidden="true">{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <span key={day}>{day}</span>)}</div><div className="tour-booking-calendar-grid">{calendarDays.map((date, index) => date ? <button key={date} type="button" className={`${date === startDate ? "selected " : ""}${date === today ? "today" : ""}`} disabled={date < today} aria-pressed={date === startDate} onClick={() => selectCalendarDate(date)}><b>{Number(date.slice(-2))}</b><small>{formatMoney(getDailyPrice(tour, date), tour.currency)}</small></button> : <span key={`empty-${index}`} aria-hidden="true" />)}</div><div className="tour-booking-calendar-footer"><span>Daily rates move by ±$5</span>{startDate && <strong>{formatMoney(selectedDailyPrice, tour.currency)} / guest</strong>}</div></div>{endDateRequired && <div className="tour-booking-return-date"><span>Return date</span><strong>{endDate ? formatDate(endDate) : "Choose a start date first"}</strong><small>{tour.durationDays} day route · return date is calculated for you</small></div>}</div><label className="tour-booking-label">Travelers<select value={guests} onChange={(event) => setGuests(Number(event.target.value))}><option value={1}>1 adult</option><option value={2}>2 adults</option><option value={3}>3 adults</option><option value={4}>4 adults</option><option value={5}>5 adults</option><option value={6}>6 adults</option><option value={7}>7 adults</option><option value={8}>8 adults</option></select></label><div className="tour-booking-form-row"><label className="tour-booking-label">Full name<input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Your full name" required /></label><label className="tour-booking-label">WhatsApp / phone<input value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} placeholder="+20 ..." required /></label></div><label className="tour-booking-label">Email address<input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="you@example.com" required /></label><label className="tour-booking-label">Notes <span>optional</span><textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} rows={3} placeholder="Pickup hotel, dietary needs or a special request..." /></label><button className="tour-detail-primary-button" type="submit">Continue to payment <span>→</span></button><small className="tour-booking-safe">🔒 Free request · no charge on this step</small>{error && <p className="tour-detail-error" role="alert">{error}</p>}</form>}
 
-            {step === "payment" && <form className="tour-payment-form" onSubmit={submitBooking}><button type="button" className="tour-booking-edit" onClick={() => setStep("details")}>← Edit booking details</button><div className="tour-booking-summary"><div><span>{formatDate(startDate)}{endDate ? ` — ${formatDate(endDate)}` : ""}</span><small>{guests} guest{guests === 1 ? "" : "s"} · {tour.duration}</small></div><strong>{formatMoney(totalAmount, tour.currency)}</strong></div><p className="tour-payment-heading">Choose one payment or reservation button</p><div className="tour-payment-options" role="group" aria-label="Payment and reservation methods"><button type="button" className={`tour-payment-option ${paymentMethod === "visa" ? "selected" : ""}`} aria-pressed={paymentMethod === "visa"} onClick={() => selectPaymentMethod("visa")}><span className="tour-payment-option-icon" aria-hidden="true">▣</span><span><strong>Pay with Visa / Mastercard</strong><small>Receive a protected card payment link after availability is confirmed.</small></span><b>{paymentMethod === "visa" ? "✓" : "→"}</b></button><button type="button" className={`tour-payment-option ${paymentMethod === "paypal" ? "selected" : ""}`} aria-pressed={paymentMethod === "paypal"} onClick={() => selectPaymentMethod("paypal")}><span className="tour-payment-option-icon tour-payment-option-icon-paypal" aria-hidden="true">P</span><span><strong>Pay with PayPal</strong><small>Receive a secure PayPal payment link after the route is confirmed.</small></span><b>{paymentMethod === "paypal" ? "✓" : "→"}</b></button><button type="button" className={`tour-payment-option ${paymentMethod === "reservation" ? "selected" : ""}`} aria-pressed={paymentMethod === "reservation"} onClick={() => selectPaymentMethod("reservation")}><span className="tour-payment-option-icon" aria-hidden="true">◇</span><span><strong>Reserve without online payment</strong><small>Send a reservation request and let AlpNile confirm the final details with you.</small></span><b>{paymentMethod === "reservation" ? "✓" : "→"}</b></button><button type="button" className={`tour-payment-option ${paymentMethod === "arrival" ? "selected" : ""}`} aria-pressed={paymentMethod === "arrival"} onClick={() => selectPaymentMethod("arrival")}><span className="tour-payment-option-icon" aria-hidden="true">◷</span><span><strong>Pay on arrival</strong><small>Request to settle on arrival, subject to route and provider confirmation.</small></span><b>{paymentMethod === "arrival" ? "✓" : "→"}</b></button></div><div className="tour-payment-breakdown"><div><span>Experience · {guests} guests</span><strong>{formatMoney(baseAmount, tour.currency)}</strong></div><div><span>Service &amp; support</span><strong>{formatMoney(serviceFee, tour.currency)}</strong></div><div className="total"><span>Total estimate</span><strong>{formatMoney(totalAmount, tour.currency)}</strong></div></div><p className="tour-payment-note">No card number or security code is stored on AlpNile. Your selected option is saved with the request, then the team sends the correct confirmation or protected payment step.</p><button className="tour-detail-primary-button" type="submit" disabled={submitting}>{submitting ? "Saving your request…" : paymentMethod === "visa" ? "Request Visa payment" : paymentMethod === "paypal" ? "Request PayPal payment" : paymentMethod === "arrival" ? "Request pay on arrival" : "Send reservation request"} <span>→</span></button>{error && <p className="tour-detail-error" role="alert">{error}</p>}</form>}
+             {step === "payment" && <form className="tour-payment-form" onSubmit={submitBooking}><button type="button" className="tour-booking-edit" onClick={() => setStep("details")}>← Edit booking details</button><div className="tour-booking-summary"><div><span>{formatDate(startDate)}{endDate ? ` — ${formatDate(endDate)}` : ""}</span><small>{guests} guest{guests === 1 ? "" : "s"} · {tour.duration}</small></div><strong>{formatMoney(totalAmount, tour.currency)}</strong></div><p className="tour-payment-heading">Choose one payment or reservation button</p><div className="tour-payment-options" role="group" aria-label="Payment and reservation methods"><button type="button" className={`tour-payment-option ${paymentMethod === "visa" ? "selected" : ""}`} aria-pressed={paymentMethod === "visa"} onClick={() => selectPaymentMethod("visa")}><span className="tour-payment-option-icon" aria-hidden="true">▣</span><span><strong>Pay with Visa / Mastercard</strong><small>Receive a protected card payment link after availability is confirmed.</small></span><b>{paymentMethod === "visa" ? "✓" : "→"}</b></button><button type="button" className={`tour-payment-option ${paymentMethod === "paypal" ? "selected" : ""}`} aria-pressed={paymentMethod === "paypal"} onClick={() => selectPaymentMethod("paypal")}><span className="tour-payment-option-icon tour-payment-option-icon-paypal" aria-hidden="true">P</span><span><strong>Pay with PayPal</strong><small>Pay securely with PayPal now after your booking request is saved.</small></span><b>{paymentMethod === "paypal" ? "✓" : "→"}</b></button><button type="button" className={`tour-payment-option ${paymentMethod === "reservation" ? "selected" : ""}`} aria-pressed={paymentMethod === "reservation"} onClick={() => selectPaymentMethod("reservation")}><span className="tour-payment-option-icon" aria-hidden="true">◇</span><span><strong>Reserve without online payment</strong><small>Send a reservation request and let AlpNile confirm the final details with you.</small></span><b>{paymentMethod === "reservation" ? "✓" : "→"}</b></button><button type="button" className={`tour-payment-option ${paymentMethod === "arrival" ? "selected" : ""}`} aria-pressed={paymentMethod === "arrival"} onClick={() => selectPaymentMethod("arrival")}><span className="tour-payment-option-icon" aria-hidden="true">◷</span><span><strong>Pay on arrival</strong><small>Request to settle on arrival, subject to route and provider confirmation.</small></span><b>{paymentMethod === "arrival" ? "✓" : "→"}</b></button></div><div className="tour-payment-breakdown"><div><span>Experience · {guests} guests</span><strong>{formatMoney(baseAmount, tour.currency)}</strong></div><div><span>Service &amp; support</span><strong>{formatMoney(serviceFee, tour.currency)}</strong></div><div className="total"><span>Total estimate</span><strong>{formatMoney(totalAmount, tour.currency)}</strong></div></div><p className="tour-payment-note">No card number or security code is stored on AlpNile. Your selected option is saved with the request, then the team sends the correct confirmation or protected payment step.</p><button className="tour-detail-primary-button" type="submit" disabled={submitting}>{submitting ? "Saving your request…" : paymentMethod === "visa" ? "Request Visa payment" : paymentMethod === "paypal" ? "Continue to PayPal" : paymentMethod === "arrival" ? "Request pay on arrival" : "Send reservation request"} <span>→</span></button>{error && <p className="tour-detail-error" role="alert">{error}</p>}</form>}
 
-            {step === "success" && <div className="tour-booking-success"><div className="tour-booking-success-icon">✓</div><h3>Your journey is in motion.</h3><p>We saved your request. Choose the AlpNile team member you would like to contact so we can confirm availability and the secure payment step.</p><div className="tour-booking-success-summary"><span>{tour.name}</span><span>{guests} guest{guests === 1 ? "" : "s"} · {formatMoney(totalAmount, tour.currency)} estimate</span></div><Link href="/tours-experiences" className="tour-detail-secondary-button">Explore more experiences</Link></div>}
+             {step === "paypal" && paypalCheckout && <div className="tour-payment-form paypal-payment-step"><div className="tour-booking-summary"><div><span>PayPal checkout</span><small>{formatDate(startDate)}{endDate ? ` — ${formatDate(endDate)}` : ""} · {guests} guest{guests === 1 ? "" : "s"}</small></div><strong>{formatMoney(totalAmount, tour.currency)}</strong></div><p className="tour-payment-note">Your booking request is saved. Complete the payment securely in the PayPal window; AlpNile never sees or stores your PayPal password or card number.</p><PayPalCheckout bookingId={paypalCheckout.bookingId} tourSlug={tour.slug} onSuccess={handlePayPalSuccess} />{error && <p className="tour-detail-error" role="alert">{error}</p>}</div>}
+             {step === "success" && <div className="tour-booking-success"><div className="tour-booking-success-icon">✓</div><h3>{paypalPaymentCompleted ? "Payment received — your journey is in motion." : "Your journey is in motion."}</h3><p>{paypalPaymentCompleted ? "Your PayPal payment was confirmed securely. AlpNile has your booking request and will follow up with the final trip details." : "We saved your request. Choose the AlpNile team member you would like to contact so we can confirm availability and the secure payment step."}</p><div className="tour-booking-success-summary"><span>{tour.name}</span><span>{guests} guest{guests === 1 ? "" : "s"} · {formatMoney(totalAmount, tour.currency)} estimate</span></div><Link href="/tours-experiences" className="tour-detail-secondary-button">Explore more experiences</Link></div>}
           </aside>}
         </div>
 

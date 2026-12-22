@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       await query("INSERT INTO trip_bookings (id, user_id, trip_id, full_name, email, phone, start_date, end_date, guests, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [id, user?.id ?? null, input.trip_id || null, input.full_name, input.email || null, input.phone || null, input.start_date || null, input.end_date || null, Number(input.guests) || 1, input.notes || null]);
       recordUserEvent(user?.id, "booking", "trip", String(input.trip_id || "") || null, { bookingId: id, guests: Number(input.guests) || 1 });
       notifyAdmins({ eventType: "trip_booking", title: "New trip booking", body: `${String(input.full_name || user?.name || "A traveler")} requested a trip booking.`, userId: user?.id, entityType: "trip_booking", entityId: id, metadata: { tripId: input.trip_id || null } });
-      return Response.json({ data: { saved: true } });
+      return Response.json({ data: { id, saved: true } });
     }
     if (action === "car-booking") {
       const id = randomUUID();
