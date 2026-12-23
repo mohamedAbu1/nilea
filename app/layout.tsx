@@ -7,6 +7,7 @@ import pharaonicAtlas from "./assets/alpnile-pharaonic-ui-icons-optimized.webp";
 import { LanguageProvider } from "./components/language";
 import { CurrencyProvider } from "./components/currency";
 import { HomeWelcomeGate } from "./components/home-welcome-gate";
+import PwaInstallPrompt from "./components/pwa-install-prompt";
 import { BackToTop, SiteFooter, SiteHeader } from "./components/site-chrome";
 import DeferredChatWidget from "./components/deferred-chat-widget";
 import { SITE_CONTACT } from "./lib/site-config";
@@ -49,6 +50,7 @@ export const metadata: Metadata = {
   authors: [{ name: "AlpNile" }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
+  manifest: "/manifest.webmanifest",
   alternates: { canonical: "/", languages: localeAlternates("/") },
   robots: {
     index: true,
@@ -76,7 +78,13 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: [SITE_SOCIAL_IMAGE],
   },
-  icons: { icon: "/alpnile-logo-optimized.webp" },
+  icons: {
+    icon: [
+      { url: "/alpnile-app-icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/alpnile-app-icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/alpnile-app-icon-192.png", sizes: "192x192", type: "image/png" }],
+  },
   verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
     ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
     : undefined,
@@ -127,6 +135,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <CurrencyProvider>
             <HomeWelcomeGate />
             <SiteHeader />
+            <PwaInstallPrompt />
             {children}
             <SiteFooter />
             <BackToTop />

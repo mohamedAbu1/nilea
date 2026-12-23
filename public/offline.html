@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#071923">
+    <title>AlpNile — You are offline</title>
+    <style>
+      :root { color-scheme: dark; font-family: Arial, sans-serif; background: #06111c; color: #f4eee1; }
+      body { display: grid; min-height: 100vh; margin: 0; place-items: center; padding: 24px; box-sizing: border-box; background: radial-gradient(circle at 50% 10%, #17434a, #06111c 58%); }
+      main { width: min(460px, 100%); padding: 36px 28px; border: 1px solid rgba(240, 190, 109, .36); border-radius: 24px; text-align: center; background: rgba(6, 15, 24, .82); box-shadow: 0 24px 70px rgba(0, 0, 0, .35); }
+      img { width: 116px; height: 116px; object-fit: contain; }
+      h1 { margin: 18px 0 10px; color: #f0be6d; font-size: 28px; font-weight: 600; }
+      p { margin: 0; color: rgba(244, 238, 225, .68); line-height: 1.7; }
+      button { margin-top: 24px; padding: 11px 18px; border: 0; border-radius: 999px; color: #1e160c; background: linear-gradient(180deg, #f8d796, #d99b49); font-weight: 700; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/alpnile-app-icon-192.png" alt="AlpNile">
+      <h1>You are offline</h1>
+      <p>Reconnect to continue exploring AlpNile and planning your Egypt journey.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>
