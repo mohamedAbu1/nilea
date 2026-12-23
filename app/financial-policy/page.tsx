@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { localeAlternates } from "../lib/seo";
 import { PolicyPage } from "../components/policy-page";
 
 export const metadata: Metadata = {
   title: "AlpNile financial policy",
   description: "Pricing, payment, cancellation and refund information for AlpNile journeys.",
-  alternates: { canonical: "/financial-policy" },
+  alternates: { canonical: "/financial-policy", languages: localeAlternates("/financial-policy") },
 };
 
 export default function FinancialPolicyPage() {

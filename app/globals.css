@@ -11388,3 +11388,58 @@ footer.site-market-chrome .site-footer-newsletter-success { color: #abd9b2; }
   .admin-chat-message > div { max-width: 84%; }
   .admin-chat-message p { font-size: 14px; }
 }
+
+/* Conversion and accessibility refinements */
+:root {
+  --alpnile-ink: #071923;
+  --alpnile-nile: #0d3942;
+  --alpnile-teal: #4cbab0;
+  --alpnile-sand: #f4efe6;
+  --alpnile-gold: #d0a05b;
+}
+
+.home-welcome-strip {
+  position: relative;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  min-height: 42px;
+  padding: 8px 56px;
+  color: rgba(244, 239, 230, .86);
+  background: linear-gradient(90deg, #082b34, #0d4650 55%, #082b34);
+  border-bottom: 1px solid rgba(208, 160, 91, .34);
+  font-size: 11px;
+  letter-spacing: .01em;
+}
+
+.home-welcome-strip p { margin: 0; }
+.home-welcome-strip p strong { color: #f5cf87; font-weight: 700; }
+.home-welcome-strip a { color: #9de5da; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.home-welcome-strip button { position: absolute; top: 50%; right: 20px; width: 28px; height: 28px; color: rgba(255,255,255,.75); background: transparent; border: 0; font-size: 20px; line-height: 1; transform: translateY(-50%); cursor: pointer; }
+.home-welcome-strip-mark { color: #f5cf87; font-size: 14px; }
+
+.site-nav { gap: clamp(9px, 1.15vw, 18px); }
+.site-nav a { white-space: nowrap; font-size: 10px; letter-spacing: .045em; }
+.site-search-result-action { border: 1px solid rgba(76, 186, 176, .22); background: rgba(76, 186, 176, .06); }
+.site-search-result-action strong { color: #a8e4db; }
+
+.home-redesign-hero-orbit { opacity: .25; filter: saturate(.8); }
+.home-redesign-hero-shade { background: linear-gradient(90deg, rgba(3, 13, 21, .82), rgba(3, 13, 21, .25) 56%, rgba(3, 13, 21, .55)); }
+.home-redesign-booker-fields .alpnile-select-trigger { border-color: rgba(157, 229, 218, .28); }
+
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid #9de5da;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .home-welcome-strip { justify-content: flex-start; padding: 9px 46px 9px 16px; font-size: 10px; }
+  .home-welcome-strip-mark { display: none; }
+  .home-welcome-strip a { white-space: nowrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

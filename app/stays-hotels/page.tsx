@@ -398,16 +398,18 @@ function StayListingPage() {
   const requestedDestination = normalizeDestinationId(searchParams.get("destination"));
   const requestedDestinationLabel = getDestinationLabel(requestedDestination);
   const requestedGuests = searchParams.get("guests");
+  const requestedSearch = searchParams.get("search") ?? "";
   const [category, setCategory] = useState("All stays");
   const [destination, setDestination] = useState(requestedDestinationLabel);
   const [guests, setGuests] = useState(requestedGuests ? String(Math.max(1, Number.parseInt(requestedGuests, 10) || 1)) : "Any group size");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(requestedSearch);
   const [sort, setSort] = useState("Recommended");
 
   useEffect(() => {
     if (requestedDestination) setDestination(requestedDestinationLabel);
     if (requestedGuests) setGuests(String(Math.max(1, Number.parseInt(requestedGuests, 10) || 1)));
-  }, [requestedDestination, requestedDestinationLabel, requestedGuests]);
+    setQuery(requestedSearch);
+  }, [requestedDestination, requestedDestinationLabel, requestedGuests, requestedSearch]);
 
   const categories = ["All stays", "Homes", "Hotel rooms", "Apartments", "Villas"];
   const destinationOptions = ["Everywhere", "Giza", "Cairo", "Luxor", "Aswan", "Hurghada", "Marsa Alam", "Siwa", "Alexandria", "Fayoum", "Safaga", "Sharm El Sheikh"];

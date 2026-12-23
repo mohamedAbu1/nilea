@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import localFont from "next/font/local";
 import "./globals.css";
 import pharaonicAtlas from "./assets/alpnile-pharaonic-ui-icons-optimized.webp";
@@ -9,7 +10,7 @@ import { HomeWelcomeGate } from "./components/home-welcome-gate";
 import { BackToTop, SiteFooter, SiteHeader } from "./components/site-chrome";
 import DeferredChatWidget from "./components/deferred-chat-widget";
 import { SITE_CONTACT } from "./lib/site-config";
-import { absoluteUrl, serializeJsonLd, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_SOCIAL_IMAGE, SITE_SOCIAL_LINKS, SITE_URL } from "./lib/seo";
+import { absoluteUrl, localeAlternates, serializeJsonLd, SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_SOCIAL_IMAGE, SITE_SOCIAL_LINKS, SITE_URL, SITE_LOCALES, type SiteLocale } from "./lib/seo";
 
 const cormorantGaramond = localFont({
   src: [
@@ -48,7 +49,7 @@ export const metadata: Metadata = {
   authors: [{ name: "AlpNile" }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", languages: localeAlternates("/") },
   robots: {
     index: true,
     follow: true,
@@ -87,7 +88,9 @@ export const viewport: Viewport = {
   themeColor: "#071923",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const requestedLocale = (await headers()).get("x-alpnile-locale");
+  const locale: SiteLocale = SITE_LOCALES.includes(requestedLocale as SiteLocale) ? requestedLocale as SiteLocale : "en";
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -117,7 +120,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   };
 
   return (
-    <html lang="en" className={`${manrope.variable} ${cormorantGaramond.variable}`}>
+    <html lang={locale === "zh" ? "zh-CN" : locale} dir={locale === "ar" ? "rtl" : "ltr"} className={`${manrope.variable} ${cormorantGaramond.variable}`}>
       <body style={{ "--pharaonic-atlas": `url(${pharaonicAtlas.src})` } as CSSProperties}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
         <LanguageProvider>

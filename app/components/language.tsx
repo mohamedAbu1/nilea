@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { additionalTranslations } from "./additional-translations";
 import { remainingTranslations } from "./remaining-translations";
 import { completeTranslations } from "./complete-translations";
@@ -591,6 +592,18 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 const translationRecords = new WeakMap<Text, { original: string; rendered: string }>();
 const attributeRecords = new WeakMap<HTMLElement, Record<string, { original: string; rendered: string }>>();
 
+function localeFromPath(pathname: string | null) {
+  const segment = pathname?.split("/")[1] as LocaleCode | undefined;
+  return segment && localeOptions.some((option) => option.code === segment) ? segment : null;
+}
+
+function pathWithoutLocale(pathname: string) {
+  const locale = localeFromPath(pathname);
+  if (!locale) return pathname || "/";
+  const stripped = pathname.slice(locale.length + 1);
+  return stripped ? `/${stripped}` : "/";
+}
+
 function translateExact(text: string, locale: LocaleCode) {
   if (locale === "en") return text;
   const leading = text.match(/^\s*/)?.[0] ?? "";
@@ -662,15 +675,19 @@ function translateDocument(locale: LocaleCode, observe = true) {
 }
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<LocaleCode>("en");
+  const pathname = usePathname();
+  const router = useRouter();
+  const routeLocale = localeFromPath(pathname);
+  const [locale, setLocaleState] = useState<LocaleCode>(routeLocale ?? "en");
   const [hydrated, setHydrated] = useState(false);
   const hasHydratedLocale = useRef(false);
 
   useEffect(() => {
     const saved = window.localStorage.getItem("alpnile-locale") as LocaleCode | null;
-    if (saved && localeOptions.some((option) => option.code === saved)) setLocaleState(saved);
+    const nextLocale = routeLocale ?? (saved && localeOptions.some((option) => option.code === saved) ? saved : "en");
+    setLocaleState(nextLocale);
     setHydrated(true);
-  }, []);
+  }, [routeLocale]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -686,7 +703,19 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     return translateDocument(locale, locale !== "en");
   }, [locale, hydrated]);
 
-  const value = useMemo(() => ({ locale, setLocale: (next: LocaleCode) => setLocaleState(next), t: (text: string) => translateExact(text, locale) }), [locale]);
+  const value = useMemo(() => ({
+    locale,
+    setLocale: (next: LocaleCode) => {
+      setLocaleState(next);
+      window.localStorage.setItem("alpnile-locale", next);
+      document.cookie = `alpnile-locale=${next}; path=/; max-age=31536000; samesite=lax`;
+      const currentPath = window.location.pathname;
+      const basePath = pathWithoutLocale(currentPath);
+      const nextPath = next === "en" ? basePath : `/${next}${basePath === "/" ? "" : basePath}`;
+      if (nextPath !== currentPath) router.push(`${nextPath}${window.location.search}${window.location.hash}`);
+    },
+    t: (text: string) => translateExact(text, locale),
+  }), [locale, router]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 

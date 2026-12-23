@@ -15,20 +15,26 @@ import { AdminDashboardIcon } from "./admin-dashboard-icon";
 import AdminHeaderTools from "./admin-header-tools";
 import { SITE_CONTACT } from "../lib/site-config";
 
-type NavKey = "home" | "about" | "contact" | "trips";
+type NavKey = "home" | "destinations" | "experiences" | "stays" | "transport" | "market" | "planner";
 
 const navigation: { key: NavKey; label: string; href: string }[] = [
   { key: "home", label: "Home", href: "/" },
-  { key: "about", label: "About", href: "/about" },
-  { key: "contact", label: "Contact", href: "/contact" },
-  { key: "trips", label: "Trips", href: "/tours-experiences" },
+  { key: "destinations", label: "Destinations", href: "/destinations" },
+  { key: "experiences", label: "Experiences", href: "/tours-experiences" },
+  { key: "stays", label: "Stays", href: "/stays-hotels" },
+  { key: "transport", label: "Transport", href: "/travel-transport" },
+  { key: "market", label: "Market", href: "/market" },
+  { key: "planner", label: "Plan", href: "/trip-planner" },
 ];
 
 const navIconClass: Record<NavKey, string> = {
   home: "pharaonic-ui-compass",
-  about: "pharaonic-ui-guide",
-  contact: "pharaonic-ui-search",
-  trips: "pharaonic-ui-ticket",
+  destinations: "pharaonic-ui-map",
+  experiences: "pharaonic-ui-ticket",
+  stays: "pharaonic-ui-home",
+  transport: "pharaonic-ui-car",
+  market: "pharaonic-ui-bag",
+  planner: "pharaonic-ui-guide",
 };
 
 function isActive(key: NavKey, pathname: string) {
@@ -176,6 +182,12 @@ export function SiteHeader() {
     return searchItems.filter((item) => `${item.label} ${item.detail}`.toLowerCase().includes(query));
   }, [searchQuery]);
 
+  const searchQueryLinks = searchQuery.trim() ? [
+    { label: `Search experiences for “${searchQuery.trim()}”`, detail: "Search the full experiences catalogue", href: `/tours-experiences?search=${encodeURIComponent(searchQuery.trim())}#featured` },
+    { label: `Search stays for “${searchQuery.trim()}”`, detail: "Search homes, rooms and villas", href: `/stays-hotels?search=${encodeURIComponent(searchQuery.trim())}#stays-catalog-results` },
+    { label: `Search the market for “${searchQuery.trim()}”`, detail: "Search handmade objects and keepsakes", href: `/market?search=${encodeURIComponent(searchQuery.trim())}#bazaar-catalog` },
+  ] : [];
+
   const openAccount = (mode: AuthMode) => {
     setAccountMode(mode);
     setAccountError("");
@@ -235,12 +247,18 @@ export function SiteHeader() {
               <input autoFocus value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder={t("Search destinations, stays or experiences")} />
             </label>
             <div className="site-search-results">
+              {searchQueryLinks.map((item) => (
+                <Link key={item.href} className="site-search-result-action" href={item.href} onClick={() => setSearchOpen(false)}>
+                  <strong>{item.label}</strong>
+                  <span>{item.detail}</span>
+                </Link>
+              ))}
               {searchResults.length ? searchResults.map((item) => (
                 <Link key={item.href} href={item.href} onClick={() => setSearchOpen(false)}>
                   <strong>{t(item.label)}</strong>
                   <span>{t(item.detail)}</span>
                 </Link>
-              )) : <p>{t("No results found")}</p>}
+              )) : !searchQueryLinks.length ? <p>{t("No results found")}</p> : null}
             </div>
           </div>
         )}

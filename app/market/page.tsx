@@ -19,8 +19,9 @@ export default function MarketPage() {
   const searchParams = useSearchParams();
   const queryProduct = searchParams.get("product");
   const queryCategory = searchParams.get("category") as ProductCategory | null;
+  const querySearch = searchParams.get("search") ?? "";
   const [activeCategory, setActiveCategory] = useState<ProductCategory>(queryCategory && categories.includes(queryCategory) ? queryCategory : "All objects");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(querySearch);
   const [selected, setSelected] = useState<BazaarProduct | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [cartLines, setCartLines] = useState<CartLine[]>([]);
@@ -73,6 +74,10 @@ export default function MarketPage() {
   useEffect(() => {
     setActiveCategory(queryCategory && categories.includes(queryCategory) ? queryCategory : "All objects");
   }, [queryCategory]);
+
+  useEffect(() => {
+    setSearch(querySearch);
+  }, [querySearch]);
 
   useEffect(() => {
     setCurrentPage(1);

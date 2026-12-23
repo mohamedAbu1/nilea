@@ -252,6 +252,7 @@ export default function ToursExperiencesPage() {
   const [destination, setDestination] = useState("All Egypt");
   const [date, setDate] = useState("Any date");
   const [guests, setGuests] = useState("2 adults");
+  const [searchQuery, setSearchQuery] = useState("");
   const [searched, setSearched] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [selectedExperience, setSelectedExperience] = useState<Experience | null>(null);
@@ -287,6 +288,7 @@ export default function ToursExperiencesPage() {
     const catalogCategoryMatch = requestedCategory ? legacyCatalog.categories.find((category) => category.slug === requestedCategory) : undefined;
     setActiveCategory(catalogCategoryMatch?.name as FilterCategory ?? "All");
     setSearched(Boolean(catalogCategoryMatch));
+    setSearchQuery(searchParams.get("search") ?? "");
     setPage(1);
 
     const requestedExperience = searchParams.get("experience");
@@ -317,9 +319,10 @@ export default function ToursExperiencesPage() {
       (activeCategory === "All" || experience.sourceCategories?.includes(activeCategory) || experience.category === activeCategory) &&
       (destination === "All Egypt" || (experience.sourceCities ?? [experience.city]).includes(destination)) &&
       (date === "Any date" || !experience.availableOn || experience.availableOn.includes(date as "This weekend" | "Next 30 days")) &&
+      (!searchQuery.trim() || `${experience.name} ${experience.city} ${experience.category} ${experience.description}`.toLowerCase().includes(searchQuery.trim().toLowerCase())) &&
       (experience.maxGuests === undefined || experience.maxGuests >= guestCount),
     );
-  }, [activeCategory, catalogExperiencesFromDatabase, date, destination, guests]);
+  }, [activeCategory, catalogExperiencesFromDatabase, date, destination, guests, searchQuery]);
   const totalPages = Math.max(1, Math.ceil(visibleExperiences.length / PAGE_SIZE));
   const pagedExperiences = useMemo(() => visibleExperiences.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [page, visibleExperiences]);
   const recommendedExperiences = useMemo(() => {

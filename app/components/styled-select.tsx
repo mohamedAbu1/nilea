@@ -50,6 +50,7 @@ export function StyledSelect({
   const selectedIndex = options.findIndex((option) => option.value === selectedValue);
   const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : undefined;
   const selectedLabel = selectedOption?.label ?? placeholder;
+  const activeOptionId = `${listId}-option-${Math.max(0, activeIndex)}`;
 
   useEffect(() => {
     if (!isControlled) return;
@@ -122,8 +123,10 @@ export function StyledSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
+        aria-activedescendant={open && options.length ? activeOptionId : undefined}
         aria-disabled={disabled}
         aria-required={required}
+        aria-invalid={required && !selectedValue ? true : undefined}
         disabled={disabled}
         onClick={() => { setActiveIndex(Math.max(0, selectedIndex)); setOpen((current) => !current); }}
         onKeyDown={handleKeyDown}
@@ -132,13 +135,15 @@ export function StyledSelect({
         <i aria-hidden="true" />
       </button>
       {open && (
-        <div id={listId} className="alpnile-select-menu" role="listbox" aria-label={ariaLabel ?? name}>
+        <div id={listId} className="alpnile-select-menu" role="listbox" aria-label={ariaLabel ?? name} aria-activedescendant={activeOptionId} tabIndex={-1}>
           <div className="alpnile-select-menu-glow" aria-hidden="true" />
           {options.map((option, index) => (
             <button
               key={option.value}
+              id={`${listId}-option-${index}`}
               type="button"
               role="option"
+              tabIndex={-1}
               aria-selected={option.value === selectedValue}
               className={`alpnile-select-option ${option.value === selectedValue ? "is-selected" : ""} ${index === activeIndex ? "is-active" : ""}`}
               onMouseEnter={() => setActiveIndex(index)}
@@ -151,7 +156,6 @@ export function StyledSelect({
           ))}
         </div>
       )}
-      {required && <input className="alpnile-select-validation" tabIndex={-1} required={!selectedValue} aria-hidden="true" value={selectedValue} readOnly />}
     </div>
   );
 }

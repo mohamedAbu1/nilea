@@ -23,8 +23,33 @@ export const SITE_SOCIAL_LINKS = [
   "https://www.tiktok.com/@alpnile",
 ] as const;
 
+export const SITE_LOCALES = ["en", "ar", "es", "fr", "it", "zh", "de", "pl", "cs"] as const;
+export type SiteLocale = (typeof SITE_LOCALES)[number];
+
+export function localeAlternates(path: string) {
+  return Object.fromEntries(SITE_LOCALES.map((locale) => [locale, locale === "en" ? path : `/${locale}${path === "/" ? "" : path}`]));
+}
+
 export function absoluteUrl(path: string) {
   return new URL(path, SITE_URL).toString();
+}
+
+/** Remove markup and whitespace that should never reach a meta tag or JSON-LD field. */
+export function cleanSeoText(value: string) {
+  return value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Keep search snippets readable without cutting a word in half. */
+export function truncateSeoText(value: string, maxLength = 155) {
+  const clean = cleanSeoText(value);
+  if (clean.length <= maxLength) return clean;
+  const shortened = clean.slice(0, maxLength - 1).replace(/\s+\S*$/, "").trim();
+  return `${shortened}…`;
 }
 
 export function serializeJsonLd(value: unknown) {

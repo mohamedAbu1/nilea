@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { localeAlternates } from "../lib/seo";
 import { PolicyPage } from "../components/policy-page";
 
 export const metadata: Metadata = {
   title: "AlpNile site policy",
   description: "The terms and standards that guide the AlpNile experience.",
-  alternates: { canonical: "/site-policy" },
+  alternates: { canonical: "/site-policy", languages: localeAlternates("/site-policy") },
 };
 
 export default function SitePolicyPage() {

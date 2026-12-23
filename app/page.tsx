@@ -205,10 +205,53 @@ export default function Home() {
   const [reviewSlide, setReviewSlide] = useState(0);
   const [whatsappChooserMessage, setWhatsappChooserMessage] = useState("");
   const [whatsappChooserContext, setWhatsappChooserContext] = useState("your AlpNile request");
+  const [heroPrefill, setHeroPrefill] = useState({ city: "open", timing: "flexible" });
+  const [inquiryDraft, setInquiryDraft] = useState<Record<string, string>>({});
+  const [inquiryFormRevision, setInquiryFormRevision] = useState(0);
 
   useEffect(() => {
     let mounted = true;
-    const refresh = () => { void getAuthSession().then((session) => { if (mounted) { setIsAuthenticated(Boolean(session)); const nextUserId = session?.user.id ?? null; if (bookingContactUserId.current !== nextUserId) { bookingContactUserId.current = nextUserId; setBookingContact(session ? { name: session.user.name, phone: session.user.phone, email: session.user.email } : { name: "", phone: "", email: "" }); } setAccountRole(session?.user.accessRole ?? "traveler"); if (session) setAuthGateMessage(""); } }); };
+    const refresh = () => {
+      void getAuthSession().then((session) => {
+        if (!mounted) return;
+        setIsAuthenticated(Boolean(session));
+        const nextUserId = session?.user.id ?? null;
+        if (bookingContactUserId.current !== nextUserId) {
+          bookingContactUserId.current = nextUserId;
+          setBookingContact(session ? { name: session.user.name, phone: session.user.phone, email: session.user.email } : { name: "", phone: "", email: "" });
+        }
+        setAccountRole(session?.user.accessRole ?? "traveler");
+        if (!session) return;
+        try {
+          const pendingHero = window.sessionStorage.getItem("alpnile-pending-hero-brief");
+          if (pendingHero) {
+            const brief = JSON.parse(pendingHero) as { mode?: InquiryMode; city?: string; timing?: string };
+            const mode = brief.mode === "stay" || brief.mode === "car" ? brief.mode : "trip";
+            setHeroPrefill({ city: brief.city || "open", timing: brief.timing || "flexible" });
+            setInquiryMode(mode);
+            setInquirySent(false);
+            setInquiryError("");
+            window.sessionStorage.removeItem("alpnile-pending-hero-brief");
+            setAuthGateMessage("Your route preferences were restored. Complete the short request below.");
+            if (mode === "car") setBookingOpen(true);
+            window.setTimeout(() => document.getElementById(mode === "car" ? "car-booking-form" : "concierge")?.scrollIntoView({ behavior: "smooth", block: mode === "car" ? "center" : "start" }), 120);
+          }
+          const pendingInquiry = window.sessionStorage.getItem("alpnile-pending-inquiry");
+          if (pendingInquiry) {
+            const draft = JSON.parse(pendingInquiry) as { mode?: InquiryMode; values?: Record<string, string> };
+            if (draft.mode) setInquiryMode(draft.mode);
+            setInquiryDraft(draft.values ?? {});
+            setInquiryFormRevision((current) => current + 1);
+            window.sessionStorage.removeItem("alpnile-pending-inquiry");
+            setAuthGateMessage("Your request details were restored. You can send them now.");
+            window.setTimeout(() => document.getElementById("concierge")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+          }
+        } catch {
+          window.sessionStorage.removeItem("alpnile-pending-hero-brief");
+          window.sessionStorage.removeItem("alpnile-pending-inquiry");
+        }
+      });
+    };
     refresh();
     window.addEventListener("alpnile:auth-changed", refresh);
     return () => { mounted = false; window.removeEventListener("alpnile:auth-changed", refresh); };
@@ -355,6 +398,8 @@ export default function Home() {
 
   const resetInquiryForm = (form?: HTMLFormElement | null) => {
     form?.reset();
+    setInquiryDraft({});
+    setHeroPrefill({ city: "open", timing: "flexible" });
     setInquirySent(false);
     setInquirySubmitting(false);
     setInquiryError("");
@@ -362,13 +407,19 @@ export default function Home() {
 
   const submitInquiry = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
     if (!isAuthenticated) {
+      try {
+        const values = Object.fromEntries(Array.from(form.entries()).filter(([key]) => key !== "website").map(([key, value]) => [key, String(value)]));
+        window.sessionStorage.setItem("alpnile-pending-inquiry", JSON.stringify({ mode: inquiryMode, values }));
+      } catch {
+        // The login prompt still works when session storage is unavailable.
+      }
       requestLogin("use the AlpNile concierge");
       return;
     }
     setInquiryError("");
     setInquirySubmitting(true);
-    const form = new FormData(event.currentTarget);
     if (String(form.get("website") ?? "").trim()) { setInquirySubmitting(false); return; }
     const details = Object.fromEntries(Array.from(form.entries()).filter(([key]) => !["name", "email", "phone", "message", "website"].includes(key)));
     const value = (name: string) => String(form.get(name) ?? "").trim();
@@ -458,18 +509,29 @@ export default function Home() {
 
   const openTripBrief = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const requestedMode = String(form.get("heroIntent") ?? "trip") as "trip" | "stay" | "car";
+    const city = String(form.get("heroCity") ?? "open");
+    const timing = String(form.get("heroTiming") ?? "flexible");
     if (!isAuthenticated) {
+      try {
+        window.sessionStorage.setItem("alpnile-pending-hero-brief", JSON.stringify({ mode: requestedMode, city, timing }));
+      } catch {
+        // Keep the login flow usable when browser storage is unavailable.
+      }
       requestLogin("start a service request");
       return;
     }
-    const requestedMode = String(new FormData(event.currentTarget).get("heroIntent") ?? "trip") as "trip" | "stay" | "car";
+    setHeroPrefill({ city, timing });
+    setInquiryDraft({});
+    setInquiryFormRevision((current) => current + 1);
     selectInquiryMode(requestedMode);
     if (requestedMode === "car") {
       setBookingOpen(true);
       requestAnimationFrame(() => document.getElementById("car-booking-form")?.scrollIntoView({ behavior: "smooth", block: "center" }));
       return;
     }
-    document.getElementById(requestedMode === "stay" ? "stays" : "concierge")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("concierge")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const activeInquiry = inquiryModes.find((mode) => mode.key === inquiryMode) ?? inquiryModes[0];
@@ -483,7 +545,7 @@ export default function Home() {
           <div className="home-category-grid">
             {categories.map((category) => (
               <Link key={category.title} href={category.href} className={"home-category-card home-tone-" + category.tone}>
-                <Image className="home-category-image" src={category.image} alt="" fill sizes="(max-width: 760px) 100vw, 50vw" quality={50} />
+                <Image className="home-category-image" src={category.image} alt={`${category.title} in Egypt`} fill sizes="(max-width: 760px) 100vw, 50vw" quality={50} />
                 <div className="home-category-overlay" />
                 <span className="home-category-icon"><Icon name={category.icon} size={19} /></span>
                 <div className="home-category-content"><p>{category.label}</p><h3>{category.title}</h3><span>{category.description}</span></div>
@@ -505,28 +567,29 @@ export default function Home() {
               {inquiryModes.map((mode) => <button key={mode.key} type="button" role="tab" aria-selected={inquiryMode === mode.key} className={inquiryMode === mode.key ? "active" : ""} onClick={() => selectInquiryMode(mode.key)}>{mode.label}</button>)}
             </div>
             {authGateMessage && <p className="home-auth-gate-message" role="status">{authGateMessage}</p>}
-            {isAuthenticated ? <form className="home-concierge-form" onSubmit={submitInquiry}>
+            {isAuthenticated ? <form key={`inquiry-${inquiryFormRevision}`} className="home-concierge-form" onSubmit={submitInquiry}>
               <input name="website" className="form-honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" />
               <div className="home-concierge-form-head"><span>{activeInquiry.eyebrow}</span><strong>Request details</strong></div>
-              <div className="home-concierge-row"><label>Full name<input name="name" type="text" placeholder="Your name" required /></label><label>Email address<input name="email" type="email" placeholder="you@example.com" required /></label></div>
+              <div className="home-concierge-row"><label>Full name<input name="name" type="text" defaultValue={inquiryDraft.name ?? ""} placeholder="Your name" autoComplete="name" required /></label><label>Email address<input name="email" type="email" defaultValue={inquiryDraft.email ?? ""} placeholder="you@example.com" autoComplete="email" required /></label></div>
               {inquiryMode === "trip" && <>
-                <div className="home-concierge-row"><label>Where are you curious about?<StyledSelect name="destination" defaultValue="luxor" ariaLabel="Where are you curious about?"><option value="safaga">Safaga</option><option value="marsa-alam">Marsa Alam</option><option value="luxor">Luxor</option><option value="aswan">Aswan</option><option value="cairo">Cairo</option><option value="hurghada">Hurghada</option><option value="open">I am not sure yet</option></StyledSelect></label><label>When would you like to go?<input name="travelDate" type="date" required /></label></div>
-                <div className="home-concierge-row"><label>Travellers<StyledSelect name="travellers" defaultValue="2" ariaLabel="Travellers"><option value="1">1 traveller</option><option value="2">2 travellers</option><option value="3-4">3–4 travellers</option><option value="5+">5+ travellers</option></StyledSelect></label><label>Travel style<StyledSelect name="travelStyle" defaultValue="considered" ariaLabel="Travel style"><option value="considered">Considered and slow</option><option value="culture">Culture and history</option><option value="adventure">Adventure and outdoors</option><option value="family">Family time</option></StyledSelect></label></div>
+                <div className="home-concierge-row"><label>Where are you curious about?<StyledSelect name="destination" defaultValue={inquiryDraft.destination ?? (heroPrefill.city === "open" ? "luxor" : heroPrefill.city)} ariaLabel="Where are you curious about?"><option value="safaga">Safaga</option><option value="marsa-alam">Marsa Alam</option><option value="luxor">Luxor</option><option value="aswan">Aswan</option><option value="cairo">Cairo</option><option value="hurghada">Hurghada</option><option value="open">I am not sure yet</option></StyledSelect></label><label>Travel window<StyledSelect name="travelWindow" defaultValue={inquiryDraft.travelWindow ?? heroPrefill.timing} ariaLabel="Travel window"><option value="flexible">I am flexible</option><option value="soon">Next 30 days</option><option value="season">This season</option></StyledSelect></label></div>
+                <div className="home-concierge-row"><label>Preferred date <span className="home-car-optional">optional</span><input name="travelDate" type="date" defaultValue={inquiryDraft.travelDate ?? ""} /></label><label>Travellers<StyledSelect name="travellers" defaultValue={inquiryDraft.travellers ?? "2"} ariaLabel="Travellers"><option value="1">1 traveller</option><option value="2">2 travellers</option><option value="3-4">3–4 travellers</option><option value="5+">5+ travellers</option></StyledSelect></label></div>
+                <div className="home-concierge-row"><label>Travel style<StyledSelect name="travelStyle" defaultValue={inquiryDraft.travelStyle ?? "considered"} ariaLabel="Travel style"><option value="considered">Considered and slow</option><option value="culture">Culture and history</option><option value="adventure">Adventure and outdoors</option><option value="family">Family time</option></StyledSelect></label><span aria-hidden="true" /></div>
               </>}
               {inquiryMode === "stay" && <>
-                <div className="home-concierge-row"><label>Preferred city<StyledSelect name="stayCity" defaultValue="luxor" ariaLabel="Preferred city"><option value="safaga">Safaga</option><option value="marsa-alam">Marsa Alam</option><option value="luxor">Luxor</option><option value="aswan">Aswan</option><option value="cairo">Cairo</option><option value="hurghada">Hurghada</option><option value="open">Open to ideas</option></StyledSelect></label><label>Guests<StyledSelect name="guests" defaultValue="2" ariaLabel="Guests"><option value="1">1 guest</option><option value="2">2 guests</option><option value="3-4">3–4 guests</option><option value="5+">5+ guests</option></StyledSelect></label></div>
-                <div className="home-concierge-row"><label>Check-in<input name="checkIn" type="date" required /></label><label>Check-out<input name="checkOut" type="date" required /></label></div>
+                <div className="home-concierge-row"><label>Preferred city<StyledSelect name="stayCity" defaultValue={inquiryDraft.stayCity ?? (heroPrefill.city === "open" ? "luxor" : heroPrefill.city)} ariaLabel="Preferred city"><option value="safaga">Safaga</option><option value="marsa-alam">Marsa Alam</option><option value="luxor">Luxor</option><option value="aswan">Aswan</option><option value="cairo">Cairo</option><option value="hurghada">Hurghada</option><option value="open">Open to ideas</option></StyledSelect></label><label>Guests<StyledSelect name="guests" defaultValue={inquiryDraft.guests ?? "2"} ariaLabel="Guests"><option value="1">1 guest</option><option value="2">2 guests</option><option value="3-4">3–4 guests</option><option value="5+">5+ guests</option></StyledSelect></label></div>
+                <div className="home-concierge-row"><label>Check-in<input name="checkIn" type="date" defaultValue={inquiryDraft.checkIn ?? ""} required /></label><label>Check-out<input name="checkOut" type="date" defaultValue={inquiryDraft.checkOut ?? ""} required /></label></div>
               </>}
               {inquiryMode === "car" && <>
-                <div className="home-concierge-row"><label>Pick-up city<StyledSelect name="pickup" defaultValue="cairo" ariaLabel="Pick-up city"><option value="safaga">Safaga</option><option value="marsa-alam">Marsa Alam</option><option value="luxor">Luxor</option><option value="aswan">Aswan</option><option value="cairo">Cairo</option><option value="hurghada">Hurghada</option></StyledSelect></label><label>Pick-up date<input name="pickupDate" type="date" required /></label></div>
-                <div className="home-concierge-row"><label>Car type<StyledSelect name="carType" defaultValue="comfort" ariaLabel="Car type"><option value="comfort">Comfort SUV</option><option value="van">Family van</option><option value="premium">Premium sedan</option></StyledSelect></label><label>With driver?<StyledSelect name="driver" defaultValue="yes" ariaLabel="With driver?"><option value="yes">Yes, please</option><option value="no">No, self-drive</option></StyledSelect></label></div>
+                <div className="home-concierge-row"><label>Pick-up city<StyledSelect name="pickup" defaultValue={inquiryDraft.pickup ?? (heroPrefill.city === "open" ? "cairo" : heroPrefill.city)} ariaLabel="Pick-up city"><option value="safaga">Safaga</option><option value="marsa-alam">Marsa Alam</option><option value="luxor">Luxor</option><option value="aswan">Aswan</option><option value="cairo">Cairo</option><option value="hurghada">Hurghada</option></StyledSelect></label><label>Pick-up date<input name="pickupDate" type="date" defaultValue={inquiryDraft.pickupDate ?? ""} required /></label></div>
+                <div className="home-concierge-row"><label>Car type<StyledSelect name="carType" defaultValue={inquiryDraft.carType ?? "comfort"} ariaLabel="Car type"><option value="comfort">Comfort SUV</option><option value="van">Family van</option><option value="premium">Premium sedan</option></StyledSelect></label><label>With driver?<StyledSelect name="driver" defaultValue={inquiryDraft.driver ?? "yes"} ariaLabel="With driver?"><option value="yes">Yes, please</option><option value="no">No, self-drive</option></StyledSelect></label></div>
               </>}
               {inquiryMode === "market" && <>
-                <div className="home-concierge-row"><label>What would you like?<StyledSelect name="product" defaultValue="compass" ariaLabel="What would you like?"><option value="compass">Brass Nile Compass</option><option value="field-notes">The Egypt Field Notes</option><option value="keepsake">Pharaonic Keepsake</option><option value="custom">Something else</option></StyledSelect></label><label>Quantity<StyledSelect name="quantity" defaultValue="1" ariaLabel="Quantity"><option value="1">1 item</option><option value="2">2 items</option><option value="3+">3+ items</option></StyledSelect></label></div>
-                <div className="home-concierge-row"><label>Delivery country<input name="country" type="text" placeholder="Country" required /></label><label>Preferred contact<StyledSelect name="contactPreference" defaultValue="email" ariaLabel="Preferred contact"><option value="email">Email</option><option value="whatsapp">WhatsApp</option></StyledSelect></label></div>
+                <div className="home-concierge-row"><label>What would you like?<StyledSelect name="product" defaultValue={inquiryDraft.product ?? "compass"} ariaLabel="What would you like?"><option value="compass">Brass Nile Compass</option><option value="field-notes">The Egypt Field Notes</option><option value="keepsake">Pharaonic Keepsake</option><option value="custom">Something else</option></StyledSelect></label><label>Quantity<StyledSelect name="quantity" defaultValue={inquiryDraft.quantity ?? "1"} ariaLabel="Quantity"><option value="1">1 item</option><option value="2">2 items</option><option value="3+">3+ items</option></StyledSelect></label></div>
+                <div className="home-concierge-row"><label>Delivery country<input name="country" type="text" defaultValue={inquiryDraft.country ?? ""} placeholder="Country" required /></label><label>Preferred contact<StyledSelect name="contactPreference" defaultValue={inquiryDraft.contactPreference ?? "email"} ariaLabel="Preferred contact"><option value="email">Email</option><option value="whatsapp">WhatsApp</option></StyledSelect></label></div>
               </>}
-              {inquiryMode === "contact" && <div className="home-concierge-row"><label>Topic<StyledSelect name="topic" defaultValue="general" ariaLabel="Topic"><option value="general">General question</option><option value="trip">Trip planning</option><option value="stay">Villas and homes</option><option value="car">Tourist cars</option><option value="market">Travel products</option></StyledSelect></label><label>Best way to reach you<StyledSelect name="contactMethod" defaultValue="email" ariaLabel="Best way to reach you"><option value="email">Email</option><option value="phone">Phone</option><option value="whatsapp">WhatsApp</option></StyledSelect></label></div>}
-              <label className="home-concierge-message">Your note<textarea name="message" rows={3} placeholder={inquiryMode === "contact" ? "Tell us how we can help..." : "Anything else you want us to know?"} required /></label>
+              {inquiryMode === "contact" && <div className="home-concierge-row"><label>Topic<StyledSelect name="topic" defaultValue={inquiryDraft.topic ?? "general"} ariaLabel="Topic"><option value="general">General question</option><option value="trip">Trip planning</option><option value="stay">Villas and homes</option><option value="car">Tourist cars</option><option value="market">Travel products</option></StyledSelect></label><label>Best way to reach you<StyledSelect name="contactMethod" defaultValue={inquiryDraft.contactMethod ?? "email"} ariaLabel="Best way to reach you"><option value="email">Email</option><option value="phone">Phone</option><option value="whatsapp">WhatsApp</option></StyledSelect></label></div>}
+              <label className="home-concierge-message">Your note<textarea name="message" rows={3} defaultValue={inquiryDraft.message ?? ""} placeholder={inquiryMode === "contact" ? "Tell us how we can help..." : "Anything else you want us to know?"} required /></label>
               <div className="home-concierge-actions"><button type="submit" disabled={inquirySubmitting} className="home-redesign-primary-button">{inquirySubmitting ? "Preparing WhatsApp…" : inquirySent ? "WhatsApp opened" : activeInquiry.button} <Icon name="arrow" size={16} /></button><button type="button" className="home-form-reset" onClick={(event) => resetInquiryForm(event.currentTarget.form)}>Clear all <span aria-hidden="true">↺</span></button></div>
               {inquirySubmitting && <p className="home-concierge-success" role="status">Saving your request…</p>}
               {inquirySent && <p className="home-concierge-success" role="status">Your request is ready in WhatsApp. Send the message to reach the AlpNile concierge team.</p>}
@@ -540,7 +603,7 @@ export default function Home() {
           <div className="home-city-grid">
             {cities.map((city, index) => (
               <Link key={city.name} href={city.href} className={"home-city-card home-city-card-" + (index + 1)}>
-                <Image className="home-city-image" src={city.image} alt="" fill sizes="(max-width: 760px) 100vw, 50vw" quality={50} />
+                <Image className="home-city-image" src={city.image} alt={`${city.name}, Egypt`} fill sizes="(max-width: 760px) 100vw, 50vw" quality={50} />
                 <div className="home-city-overlay" />
                 <div className="home-city-content"><p>{city.region}</p><h3>{city.name}</h3><span>{city.description}</span><b>Discover city <Icon name="arrow" size={14} /></b></div>
                 <span className="home-city-index">0{index + 1}</span>
