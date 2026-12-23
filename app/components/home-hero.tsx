@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { StyledSelect } from "./styled-select";
 import { AdminDashboardIcon } from "./admin-dashboard-icon";
+import { useLanguage } from "./language";
 
 export type IconName = "arrow" | "calendar" | "car" | "compass" | "home" | "pin" | "spark" | "bag";
 
@@ -45,6 +46,7 @@ type HomeHeroProps = {
 
 export function HomeHero({ onSubmit, secondaryHref = "/#categories", isAdmin = false }: HomeHeroProps) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [heroSlide, setHeroSlide] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const [heroIntent, setHeroIntent] = useState<"trip" | "stay" | "car">("trip");
@@ -88,6 +90,7 @@ export function HomeHero({ onSubmit, secondaryHref = "/#categories", isAdmin = f
           <p className="home-redesign-hero-lede">{currentHero.lede}</p>
           <div className="home-redesign-hero-actions">
             <Link className="home-redesign-primary-button" href="/trip-planner">Plan your route <Icon name="arrow" size={16} /></Link>
+            {!isAdmin && <button type="button" className="home-redesign-secondary-button home-hero-install-button" onClick={() => window.dispatchEvent(new Event("alpnile:request-install"))}>{t("Install app")} <span aria-hidden="true">✦</span></button>}
             <Link className="home-redesign-secondary-button" href={secondaryHref}>Explore the collection <span>↓</span></Link>
           </div>
         </div>

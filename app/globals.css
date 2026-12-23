@@ -6187,6 +6187,8 @@ h4,
   color: rgba(246, 239, 223, .78);
   background: rgba(255,255,255,.04);
 }
+.home-hero-install-button { border: 1px solid rgba(244, 197, 119, .42); color: #f5cf87; background: rgba(244, 197, 119, .06); cursor: pointer; }
+.home-hero-install-button:hover { border-color: rgba(244, 197, 119, .78); background: rgba(244, 197, 119, .12); }
 .home-redesign-secondary-button:hover { color: #f5cf87; transform: translateY(-3px); }
 
 .home-redesign-hero-note {
